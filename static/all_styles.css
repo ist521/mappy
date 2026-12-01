@@ -1,0 +1,294 @@
+@font-face { font-family: "Lexend"; src: url("fonts/lexend-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lexend"; src: url("fonts/lexend-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lexend"; src: url("fonts/lexend-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+
+@font-face { font-family: "Fredoka"; src: url("fonts/fredoka-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Fredoka"; src: url("fonts/fredoka-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Fredoka"; src: url("fonts/fredoka-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+
+:root {
+  --font-family-body: "Lexend", system-ui, sans-serif;
+  --font-family-heading: "Fredoka", "Lexend", system-ui, sans-serif;
+
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-strong: 600;
+
+  --text-base: 1.25rem;
+  --text-small: 1.0625rem;
+  --text-h1: 3.5rem;
+  --text-h2: 2.75rem;
+  --text-h3: 2rem;
+  --text-h4: 1.75rem;
+  --line-height: 1.55;
+
+  --ink: black;
+  --ink-soft: #3f3657;
+  --page: #fff8ee;
+  --card: #ffffff;
+  --accent-light: #d1386f;
+  --accent-dark: #8e1f4a;
+  --link: #155a9c;
+
+  --tint-pink: #ffe0ec;
+  --tint-blue: #dceefe;
+  --tint-green: #ddf5e3;
+  --tint-yellow: #fff0c2;
+  --tint-purple: #ece2ff;
+
+  --g1: #ea8340;
+  --g2: #9ccff4;
+  --g3: #58c796;
+  --g4: #fbf492;
+  --g5: #5198db;
+  --g6: #dd9fc3;
+
+  --radius: 16px;
+  --radius-card: 28px;
+  --border: 3px solid var(--ink);
+  --shadow: 0 6px 0 var(--ink);
+}
+
+*, 
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-family-body);
+  font-weight: var(--weight-normal);
+  font-size: var(--text-base);
+  line-height: var(--line-height);
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-family-heading);
+  font-weight: var(--weight-strong);
+  line-height: 1.15;
+  margin: 0 0 0.5em;
+}
+
+h1 { font-size: var(--text-h1); }
+h2 { font-size: var(--text-h2); }
+h3 { font-size: var(--text-h3); }
+h4 { font-size: var(--text-h4); font-weight: var(--weight-normal); }
+
+p { 
+  margin: 0 0 1em; 
+}
+a { 
+  color: var(--link); 
+}
+img { 
+  max-width: 100%; height: auto; 
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+:focus-visible {
+  outline: 4px solid var(--link);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.site-header {
+  background: var(--tint-pink);
+  border-bottom: var(--border);
+}
+
+.site-header nav {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 18px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-family-heading);
+  font-weight: var(--weight-strong);
+  font-size: 2rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+}
+.nav-links a {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: var(--weight-medium);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 14px 26px;
+  border-radius: var(--radius);
+  border: var(--border);
+  background: var(--card);
+  box-shadow: 0 5px 0 var(--ink);
+  color: var(--ink);
+  font-family: var(--font-family-body);
+  font-size: 1.25rem;
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 var(--ink);
+}
+.button:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+.button-primary {
+  background: var(--accent-light);
+  color: #ffffff;
+  border-color: var(--accent-light);
+  box-shadow: 0 5px 0 var(--accent-dark);
+}
+.button-primary:hover {
+  box-shadow: 0 7px 0 var(--accent-dark);
+}
+
+.button-primary:active {
+  box-shadow: 0 2px 0 var(--accent-dark);
+}
+
+.card {
+  background: var(--card);
+  border: var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  padding: 32px;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"] {
+  width: 100%;
+  padding: 14px 16px;
+  border: 2.5px solid #bdb2cf;
+  border-radius: var(--radius);
+  background: #fffdf8;
+  color: var(--ink);
+  font-family: var(--font-family-body);
+  font-size: 1.25rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: var(--weight-medium);
+}
+
+.footer {
+  background: var(--ink);
+  color: #ffffff;
+  margin-top: 64px;
+}
+.footer .footer-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 20px;
+}
+.footer a {
+  color: #ffffff;
+}
+.footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+}
+.footer .credits {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+  color: #d8d2e6
+}
+
+@media (max-width: 640px) {
+  :root {
+    --text-base: 1.25rem;
+    --text-h1: 2.5rem;
+    --text-h2: 2rem;
+    --text-h3: 1.5rem;
+    --text-h4: 1.25rem;
+  }
+  .card {padding: 24px;}
+}
+
+
+#account-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+}
+#account-bar a:not(.button) {
+    color: var(--ink);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+}
+#account-bar .button {
+    min-height: 44px;
+    padding: 8px 18px;
+    font-size: 1.05rem;
+}
+.helping-tag {
+    background: var(--tint-yellow);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-weight: var(--weight-medium);
+}
+.helping-tag .link-button {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--link);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+/* the page you're on, in the nav */
+.nav-links a[aria-current="page"] {
+    text-decoration: underline;
+    text-underline-offset: 6px;
+}

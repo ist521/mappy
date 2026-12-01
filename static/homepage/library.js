@@ -1,4 +1,3 @@
-// "My maps": shows maps saved from the map page (kept in this browser only)
 const LIBRARY_KEY = "mappy-library";
 const librarySection = document.getElementById("library");
 const libraryList = document.getElementById("library-list");
@@ -16,7 +15,6 @@ function showLibrary() {
   librarySection.hidden = library.length === 0;
   libraryList.innerHTML = "";
 
-  // newest first
   library.slice().reverse().forEach(map => {
     const card = document.createElement("div");
     card.className = "map-card";

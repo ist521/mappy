@@ -282,12 +282,14 @@ function buildGraph(word, item) {
 }
 
 // ---------- drawing ----------
-const width = window.innerWidth;
-const height = window.innerHeight;
+// the map fills the #wordcloud box (sized in map.css), not the whole window
+const mapBox = document.getElementById("wordcloud").getBoundingClientRect();
+const width = mapBox.width || window.innerWidth;
+const height = mapBox.height || window.innerHeight;
 const SCALE = Math.min(width, height) * SPREAD;   // pixels per 1.0 of distance (fits the screen)
 
 const svg = d3.select("#wordcloud").attr("width", width).attr("height", height)
-  .style("font-family", "sans-serif");
+  .style("font-family", "Lexend, sans-serif");
 const linkLayer = svg.append("g");
 const nodeLayer = svg.append("g");
 
@@ -295,14 +297,13 @@ let nodes = [];
 let links = [];
 let selected = null;
 
-const families = [d3.interpolateGreens, d3.interpolateReds, d3.interpolateBlues,
-                  d3.interpolatePurples, d3.interpolateOranges];
-const shade = d3.scaleLinear().domain([0.3, 0.75]).range([0.5, 0.95]).clamp(true);
+// color-blind safe group colors (same as --g1 to --g6 in all_styles.css), black text on all
+const GROUP_COLORS = ["#ea8340", "#9ccff4", "#58c796", "#fbf492", "#5198db", "#dd9fc3"];
 
-function wordColor(d) {
+function chipFill(d) {
   if (d.center) return "#000";
-  if (d.group < 0) return d3.interpolateGreys(shade(d.sim));
-  return families[d.group % families.length](shade(d.sim));
+  if (d.group < 0) return "#ffffff";        // words without a group are white
+  return GROUP_COLORS[d.group % GROUP_COLORS.length];
 }
 
 const simulation = d3.forceSimulation()
@@ -310,7 +311,7 @@ const simulation = d3.forceSimulation()
     .id(d => d.id)
     .distance(d => (1 - d.sim) * SCALE)
     .strength(d => (d.source.center || d.target.center) ? 1 : 0.2))
-  .force("collide", d3.forceCollide(75))
+  .force("collide", d3.forceCollide(d => (d.w || 120) / 2 + 6))
   .force("charge", d3.forceManyBody().strength(-60))   // spreads words evenly around the center
   .on("tick", ticked);
 
@@ -333,35 +334,78 @@ function update(alpha = 0.3) {
     .attr("stroke", "#999")
     .attr("stroke-width", d => ((d.source.center || d.target.center) ? 1.5 : 1));
 
-  nodeLayer.selectAll("text")
+  const chips = nodeLayer.selectAll("g.word")
     .data(nodes, d => d.id)
-    .join(enter => enter.append("text")
-      .attr("text-anchor", "middle")
-      .attr("dominant-baseline", "middle")
-      .style("cursor", "pointer")
-      .call(drag)
-      .on("click", onWordClick))
+    .join(enter => {
+      const g = enter.append("g")
+        .attr("class", "word")
+        .style("cursor", "pointer")
+        .call(drag)
+        .on("click", onWordClick);
+      g.append("rect").attr("class", "chip-shadow");
+      g.append("rect").attr("class", "chip");
+      g.append("text")
+        .attr("text-anchor", "middle")
+        .attr("dominant-baseline", "central");
+      return g;
+    });
+  chips.select("text")
     .text(d => d.id)
-    .attr("fill", wordColor)
+    .attr("fill", d => d.center ? "#fff" : "#000")
     .attr("font-size", d => d.center ? CENTER_FONT : WORD_FONT)
-    .attr("font-weight", d => d.center ? "bold" : "normal");
+    .attr("font-weight", d => d.center ? 600 : 500);
+  chips.select("rect.chip")
+    .attr("fill", chipFill)
+    .attr("stroke", "#000")
+    .attr("stroke-width", 2.5);
+  chips.select("rect.chip-shadow")
+    .attr("fill", d => d.center ? "#d1386f" : "#000");
+  sizeChips();
+  markSelected();
 
   simulation.nodes(nodes);
   simulation.force("link").links(links);
   simulation.alpha(alpha).restart();
 }
 
+// fits each chip's rounded box around its word (run again once Lexend finishes loading)
+function sizeChips() {
+  nodeLayer.selectAll("g.word").each(function (d) {
+    const box = this.querySelector("text").getBBox();
+    const padX = d.center ? 28 : 18;
+    const padY = d.center ? 12 : 8;
+    d.w = box.width + padX * 2;
+    d.h = box.height + padY * 2;
+    d3.select(this).selectAll("rect")
+      .attr("x", -d.w / 2)
+      .attr("width", d.w)
+      .attr("height", d.h)
+      .attr("rx", d.h / 2);
+    d3.select(this).select("rect.chip").attr("y", -d.h / 2);
+    d3.select(this).select("rect.chip-shadow").attr("y", -d.h / 2 + 4);
+  });
+  simulation.force("collide").radius(d => (d.w || 120) / 2 + 6);
+}
+document.fonts.addEventListener("loadingdone", sizeChips);
+
+// thick outline on the word that is open in the side panel
+function markSelected() {
+  nodeLayer.selectAll("g.word").classed("selected", d => d === selected);
+}
+
 function ticked() {
   // keep every word on screen
   nodes.forEach(d => {
-    d.x = Math.max(60, Math.min(width - 60, d.x));
-    d.y = Math.max(30, Math.min(height - 30, d.y));
+    const hw = (d.w || 120) / 2;
+    const hh = (d.h || 40) / 2;
+    d.x = Math.max(hw + 4, Math.min(width - hw - 4, d.x));
+    d.y = Math.max(hh + 4, Math.min(height - hh - 8, d.y));
   });
   linkLayer.selectAll("line")
     .attr("x1", d => d.source.x).attr("y1", d => d.source.y)
     .attr("x2", d => d.target.x).attr("y2", d => d.target.y);
-  nodeLayer.selectAll("text")
-    .attr("x", d => d.x).attr("y", d => d.y);
+  nodeLayer.selectAll("g.word")
+    .attr("transform", d => `translate(${d.x},${d.y})`);
 }
 
 function loadGraph(graph) {
@@ -403,37 +447,33 @@ async function showWord(text, force = false) {
   loadGraph(graph);
   setStatus(graph.nodes.length > 1 ? "" : `No related words found for "${word}".`);
   history.replaceState(null, "", "?word=" + encodeURIComponent(word));
-  document.title = word + " · Mappy";
+  document.title = "Mappy - " + word;
 }
 
 // ---------- menu ----------
-const menu = document.getElementById("menu");
-const menuTitle = document.getElementById("menu-title");
+const menu = document.getElementById("panel");   // side panel: picture, meaning, sound, and actions
 const deleteBtn = document.getElementById("delete-btn");
-const releaseBtn = document.getElementById("release-btn");
 const recenterBtn = document.getElementById("recenter-btn");
 const addForm = document.getElementById("add-form");
 const addInput = document.getElementById("add-input");
 
 function onWordClick(event, d) {
-  clearTimeout(hideTimer);
-  guide.classList.remove("visible"); 
-  guideWord = null;
   event.stopPropagation();
   selected = d;
-  menuTitle.textContent = d.id;
+  guideWord = d.id;
   deleteBtn.disabled = d.center;
   recenterBtn.disabled = d.center;
-  releaseBtn.disabled = d.center;
   addInput.value = "";
-  menu.style.left = (event.pageX + 12) + "px";
-  menu.style.top = (event.pageY + 12) + "px";
+  showGuide(d);
   menu.hidden = false;
+  markSelected();
 }
 
 function hideMenu() {
   menu.hidden = true;
   selected = null;
+  guideWord = null;
+  markSelected();
 }
 
 svg.on("click", hideMenu);
@@ -500,16 +540,7 @@ addForm.onsubmit = (e) => {
   addWord(word, anchor);
 };
 
-// 3. let a dragged word float again
-releaseBtn.onclick = () => {
-  if (!selected || selected.center) return;
-  selected.fx = null;
-  selected.fy = null;
-  hideMenu();
-  simulation.alpha(0.3).restart();
-};
-
-// 4. make the clicked word the new center
+// 3. make the clicked word the new center
 // (asks first, offers to save, and remembers the old map so it can be reopened)
 recenterBtn.onclick = () => {
   if (!selected) return;
@@ -553,7 +584,7 @@ function restore(saved) {
   hideMenu();
   update(0.05);             // tiny nudge, so words stay where they were
   history.replaceState(null, "", "?word=" + encodeURIComponent(currentWord));
-  document.title = currentWord + " · Mappy";
+  document.title = "Mappy - " + currentWord;
   prevBtn.hidden = mapHistory.length === 0;
 }
 
@@ -634,24 +665,13 @@ prevBtn.onclick = () => {
   if (saved) restore(saved);
 };
 
-// hover
-const guide = document.createElement("div");
-guide.id = "guide";
-guide.innerHTML = `
-  <img id="picture" alt="" hidden referrerpolicy="no-referrer">
-  <div id="word"></div>
-  <div id="def"></div>
-  <div id="def-buttons">
-    <button id="normal">say it normal</button>
-    <button id="slowed">say it slowed</button>
-  </div>`;
-document.body.appendChild(guide);
-
+// ---------- side panel: picture, meaning, and sound ----------
 const guideImg = document.getElementById("picture");
 const guideWordElement = document.getElementById("word");
 const guideDef = document.getElementById("def");
 let guideWord = null;
-let hideTimer = null;
+document.getElementById("panel-close").onclick = hideMenu;
+guideImg.onerror = () => { guideImg.hidden = true; };   // hide pictures that fail to load
 let wikiphotos = {}
 let senses = {}
 fetch("data/photos.json").then(response => response.json()).then(data => {wikiphotos = data; }).catch(() => {});
@@ -739,39 +759,20 @@ function say(rate) {
   setTimeout(() => speechSynthesis.speak(utterance), 100);
 }
 document.getElementById("normal").onclick = () => say(1);
-document.getElementById("slowed").onclick = () => say(0.5);
+document.getElementById("slowed").onclick = () => say(0.3);
 
-function hideGuide () {
-  clearTimeout(hideTimer);
-  hideTimer = setTimeout(() => {
-    guide.classList.remove("visible"); guideWord = null;
-  }, 300);
-}
-
-svg.on("mouseover", async (event) => {
-  if (event.target.tagName !== "text") return;
-  clearTimeout(hideTimer);
-  const d = event.target.__data__;
-  if (guideWord == d.id) return;
-  guideWord = d.id;
+// fills the side panel for a clicked word (the picture arrives a moment later)
+async function showGuide(d) {
   guideWordElement.textContent = d.id;
   guideDef.textContent = senseFor(d.id)?.d || "";
   guideImg.hidden = true;
-  guide.style.left = (event.pageX + 14) + "px";
-  guide.style.top = (event.pageY + 14) + "px";
-  guide.classList.add("visible");
   const url = await pictureFor(d.id);
-  if (guideWord == d.id && url) {
-    guideImg.hidden = false;
+  if (guideWord === d.id && url) {
     guideImg.src = url;
+    guideImg.alt = "Picture of " + d.id;
+    guideImg.hidden = false;
   }
-});
-svg.on("mouseout", (event) => {
-  if (event.target.tagName === "text") hideGuide();
-});
-guide.addEventListener("mouseleave", hideGuide);
-guide.addEventListener("mouseenter", () => clearTimeout(hideTimer));
-svg.on("mousedown", () => { guide.classList.remove("visible"); guideWord = null; });
+}
 
 // see less / see more
 const lessBtn = document.getElementById("less-btn");
@@ -789,7 +790,7 @@ lessBtn.onclick = () => changeCount(-STEP);
 moreBtn.onclick = () => changeCount(STEP);
 
 // ---------- save and share ----------
-document.getElementById("save-btn").onclick = () => saveMapImage(currentWord);
+document.getElementById("download-btn").onclick = () => saveMapImage(currentWord);
 document.getElementById("share-btn").onclick = shareMap;
 
 const toast = document.getElementById("toast");
@@ -863,7 +864,7 @@ async function loadSharedMap(state) {
   hideMenu();
   update(0.05);
   setStatus("");
-  document.title = currentWord + " · Mappy";
+  document.title = "Mappy - " + currentWord;
 }
 
 // ---------- start ----------

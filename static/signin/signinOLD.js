@@ -1,5 +1,5 @@
 import {
-  signInWithEmail, createAccount, signInWithGoogle, resetPassword, friendlyError,
+    signInWithEmail, createAccount, signInWithGoogle, resetPassword, friendlyError, saveProfile, getProfile,
 } from "../firebase/firebase.js";
 
 const params = new URLSearchParams(location.search);
@@ -18,12 +18,21 @@ function showMessage(text, isError = true) {
   message.hidden = false;
 }
 
-function goHome() {
-  location.href = "homepage.html";
+const chosenRole = () => document.querySelector('input[name="role"]:checked')?.value;
+
+async function goHome(user) {
+  let profile = null;
+  try {
+    profile = user ? await getProfile(user.uid) : null;
+  } catch (err) {
+    console.error("Couldn't get profile:", err);
+  }
+  location.href = profile?.role === "helper" ? "people.html" : "homepage.html";
 }
 
 // "create an account" uses the same page with a name field and different wording
 if (creating) {
+  document.getElementById("role-row").hidden = false;
   document.title = "Create an account · Mappy";
   document.getElementById("signin-title").textContent = "Create an account";
   document.getElementById("name-row").hidden = false;
@@ -46,12 +55,18 @@ form.onsubmit = async (e) => {
   submitBtn.disabled = true;
   message.hidden = true;
   try {
+    let result;
     if (creating) {
-      await createAccount(nameInput.value.trim(), emailInput.value.trim(), passwordInput.value);
+      if (!chosenRole()) {
+        showMessage("Choose who will use this account");
+        submitBtn.disabled = false;
+        return;
+      }
+      result = await createAccount(nameInput.value.trim(), emailInput.value.trim(), passwordInput.value, chosenRole());
     } else {
-      await signInWithEmail(emailInput.value.trim(), passwordInput.value);
+      result = await signInWithEmail(emailInput.value.trim(), passwordInput.value);
     }
-    goHome();
+    await goHome(result.user);
   } catch (err) {
     console.error(err);
     showMessage(friendlyError(err));
@@ -61,9 +76,21 @@ form.onsubmit = async (e) => {
 
 document.getElementById("google-btn").onclick = async () => {
   message.hidden = true;
+  if (creating && !chosenRole()) {
+    showMessage("Choose who will use this account");
+    return;
+  }
   try {
-    await signInWithGoogle();
-    goHome();
+    const result = await signInWithGoogle();
+    const profile = await getProfile(result.user.uid);
+    if (!profile) {
+      if (!creating) {
+        location.href = "signin.html?mode=create";
+        return;
+      }
+      await saveProfile(result.user, chosenRole ());
+    }
+    await goHome(result.user);
   } catch (err) {
     if (err.code === "auth/popup-closed-by-user" || err.code === "auth/cancelled-popup-request") return;
     console.error(err);

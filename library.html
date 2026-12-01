@@ -1,18 +1,54 @@
 <!DOCTYPE html>
-<html>
-  <head>
+<html lang="en">
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My maps · Mappy</title>
-    <link href="static/library/library.css" rel="stylesheet" type="text/css" media="all">
-  </head>
-  <body>
-    <a id="home-link" href="/mappy/homepage.html">&larr; back</a>
-    <h1>My maps</h1>
-    <p id="library-empty" hidden>
-      No saved maps yet. Make a map, then choose "Save to My maps" to keep it here.
-    </p>
-    <div id="library-list"></div>
+    <title>Mappy - Library</title>
+    <meta name="description" content="Your saved Mappy word maps.">
+
+    <link rel="icon" href="static/logo.png" type="image/png">
+
+    <link rel="stylesheet" href="static/all_styles.css">
+    <link rel="stylesheet" href="static/library/library.css">
+</head>
+<body>
+    <header class="site-header">
+        <nav>
+            <a href="index.html" class="logo">
+                <img src="static/logo.png" alt="" height="48" width="48">
+                Mappy
+            </a>
+            <div class="nav-links">
+                <div id="account-bar"></div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container library-page">
+        <div class="library-top">
+            <h1 id="library-title">My maps</h1>
+            <a id="new-map" href="homepage.html" class="button button-primary" hidden>+ New map</a>
+        </div>
+
+        <p id="library-signed-out" class="card" hidden>
+            <a href="signin.html">Sign in</a> to see your saved maps.
+        </p>
+        <p id="library-empty" hidden>
+            No saved maps yet. Make a map, then choose "Save" to keep it here.
+        </p>
+        <div id="library-list" class="map-grid"></div>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <p class="credits">
+                Pictograms: Sergio Palao, ARASAAC (arasaac.org), Government of Aragon, CC BY-NC-SA.
+                Photos: Wikimedia Commons.
+            </p>
+        </div>
+    </footer>
+
+    <script type="module" src="static/homepage/account.js"></script>
     <script type="module" src="static/library/library.js"></script>
-  </body>
+</body>
 </html>

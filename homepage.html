@@ -1,49 +1,78 @@
 <!DOCTYPE html>
-<html>
-  <head>
+<html lang="en">
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mappy - Input</title>
-    <link href="static/homepage/homepage.css" rel="stylesheet" type="text/css" media="all">
-    <link type="image/png" rel="icon" href="map_small.png">
-  </head>
-  <body>
-    <h1><img src="map_small.png" width="50" height="50"><span class="text">Mappy</span></h1>
-    <div id="top-bar">
-      <div id="account-bar"></div>
-      <a id="my-maps-btn" href="/mappy/library.html">my past maps</a>
-    </div>
-    <div id="desc">
-      <h4>Please input text, choose a picture, or speak-to-type to proceed. We will help you find related words.</h4>
-      <a href="/mappy/map.html?word=apple">see an example map</a>
-    </div>
-    <div class="container">
-      <form id="text" action="map.html" method="GET">
-        <label for="textentry"> enter a word:</label>
-        <input type="text" required id="textentry" name="word"/>
-        <input type="submit" value="submit">
-      </form>
+    <meta name="description" content="Start a word map by typing, saying a word, or choosing a photo.">
 
-      <div class="input-group">
-        <button id="mic-btn" type="button">say a word</button>
-        <div id="speech-box" hidden>
-          <p id="speech-status"></p>
-          <div id="speech-choices"></div>
+    <link rel="icon" href="static/logo.png" type="image/png">
+
+    <link rel="stylesheet" href="static/all_styles.css">
+    <link rel="stylesheet" href="static/homepage/homepage.css">
+</head>
+<body>
+    <header class="site-header">
+        <nav>
+            <a href="index.html" class="logo">
+                <img src="static/logo.png" alt="Mappy Logo" height="48" width="48">
+                Mappy
+            </a>
+            <div id="account-bar" class="nav-links"></div>
+        </nav>
+    </header>
+    <main class="container">
+        <h1>Pick a word to explore</h1>
+        <p class="sub">Choose how you want to start.</p>
+        <div class="choice-cards">
+            <div class="speech" id="mic-note">
+                <button id="mic-btn" type="button" class="choice choice-say">
+                    <img src="static/mic.png" alt="Microphone" width="100" height="100">
+                    <span class="choice-title">Say it</span>
+                    <span class="choice-sub">Talk into the microphone</span>
+                </button>
+            </div>
+            <button id="text-button" type="button" class="choice choice-text">
+                <img src="static/key.png" alt="Keyboard" width="100" height="100">
+                <span class="choice-title">Type it</span>
+                <span class="choice-sub">Enter a word</span>
+            </button>
+            <button id="photo-btn" type="button" class="choice choice-photo">
+                <img src="static/cam.png" alt="Camera" width="100" height="100">
+                <span class="choice-title">Choose a photo</span>
+                <span class="choice-sub">Upload a photo</span>
+            </button>
         </div>
-      </div>
 
-      <div class="input-group">
-        <button id="photo-btn" type="button">use a picture</button>
+        <form id="text" class="card" action="map.html" method="GET" hidden>
+            <label for="textentry">Type a word</label>
+            <div class="type-row">
+                <input type="text" id="textentry" name="word" required>
+                <button type="submit" class="button button-primary">Go</button>
+            </div>
+        </form>
+
+        <div id="speech-box" class="card" hidden>
+            <p id="speech-status"></p>
+            <div id="speech-choices"></div>
+        </div>
+
         <input id="photo-input" type="file" accept="image/*" hidden>
-        <div id="photo-box" hidden>
-          <img id="photo-preview" alt="your picture">
-          <p id="photo-status"></p>. 
-          <div id="photo-choices"></div>
+        <div id="photo-box" class="card" hidden>
+            <img id="photo-preview" alt="Your picture">
+            <p id="photo-status"></p>
+            <div id="photo-choices"></div>
         </div>
-      </div>
-    </div>
+    </main>
+    <script>
+            document.getElementById('text-button').onclick = () => {
+                const form = document.getElementById('text');
+                form.hidden = false;
+                document.getElementById('textentry').focus();
+            };
+    </script>
     <script type="module" src="static/homepage/account.js"></script>
     <script src="static/homepage/speech.js"></script>
     <script type="module" src="static/homepage/photo.js"></script>
-  </body>
+</body>
 </html>

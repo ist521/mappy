@@ -1,30 +1,132 @@
 <!DOCTYPE html>
-<html>
-  <head>
+<html lang="en">
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mappy - Your New Concept Mapping Tool</title>
-    <link href="static/index/_index.css" rel="stylesheet" type="text/css" media="all">
-    <link type="image/png" rel="icon" href="map_small.png">
-    <style>
-      a.signin-link { text-decoration: none; color: inherit; }
-    </style>
-  </head>
-  <body>
-    <h1><img src="map_small.png" width="50" height="50"><span class="text">Mappy</span></h1>
-    <h2>Welcome to <span class="text">Mappy</span>!</h2>
-    <br>
-    <div class="intro">
-      <h4><span class="text">Mappy</span> is a web-based concept mapping tool. <span class="text">Mappy</span> will generate word clouds based on your input, including written text, pictures, and speech. You can personalize your map to be more helpful for you by adding new words, deleting existing ones, and organizing them in a way that makes sense to you. <span class="text">Mappy</span> will also help you visualize relationships between words and provide definitions, pictures, and a pronunciation guide if needed. Sign in below or create an account to get started :)</h4>
-      <img class="intro-img" src="example_map.png" alt="">
+    <meta name="description" content="Mappy turns any word into a map of related words. Pictures, meanings, and pronunciations can help you understand and explore concepts more. You can personalize the map for your own benefit.">
+
+    <link rel="icon" href="static/logo.png" type="image/png">
+
+    <link rel="stylesheet" href="static/all_styles.css">
+    <link rel="stylesheet" href="static/index/_index.css">
+</head>
+<body>
+
+<header class="site-header">
+    <nav>
+        <a href="index.html" class="logo">
+            <img src="static/logo.png" alt="Mappy Logo" height="48" width="48">
+            Mappy
+        </a>
+        <div class="nav-links">
+            <a href="index.html#how" class="landing-link">How It Works</a>
+            <a href="signin.html" class="landing-link">Sign In</a>
+            <a href="homepage.html" class="landing-link">Try Mappy</a>
+        </div>
+    </nav>
+</header>
+
+<main>
+    <section class="intro">
+        <div class="container">
+            <h1 class="welcome">Welcome to Mappy!</h1>
+            <h2>Explore words and their connections with pictures, meanings, and pronunciations.</h2>
+            <br>
+            <h3>Stuck on a word? Start with one you know. Mappy will help show words that go with it.</h3>
+            <br>
+            <p>Type a word, say it, or choose a photo. Mappy shows related words, pictures, definitions, and pronunciations. You can adjust your map to make it most useful to you.</p>
+            <br>
+            <p>Made for people with aphasia and the people who help them.</p>
+
+            <a href="homepage.html" class="button button-primary">Start a map</a>
+            <a href="map.html?word=apple" class="button">See an example</a>
+        </div>
+    </section>
+    <section class="features">
+        <div class="container">
+            <h2 class="subheading">What Mappy does</h2>
+            <div class="feature-cards">
+                <div class="card">
+                    <div class="input">
+                        <img src="/static/speech.png" alt="Speech Icon" height="90" width="90">
+                        <h3>Type, talk, or choose a photo</h3>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="connections">
+                        <img src="/static/map.png" alt="Connections Icon" height="90" width="90">
+                        <h3>See related words</h3>
+                        <p>Words that go together share colors. Words closer in meaning appear closer to the beginning word.</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="guide">
+                        <img src="/static/guide.png" alt="Audio Icon" height="90" width="90">
+                        <h3>Pictures. Definitions. Pronunciations.</h3>
+                        <p>Each word shows a picture, a definition, and a pronunciation to help you understand and remember it better.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section id="how">
+        <div class="container">
+            <h2 class="subheading">How to use Mappy</h2>
+            <div class="step-cards">
+                <div class="card">
+                    <div class="step1">
+                        <img src="static/1.png" alt="Step 1 Icon" height="40" width="40">
+                        <h3>Pick a word</h3>
+                        <p>Type, speak, or use a photo</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="step2">
+                        <img src="static/2.png" alt="Step 2 Icon" height="40" width="40">
+                        <h3>Tap a word</h3>
+                        <p>See a picture. Read the definition. Hear the word.</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="step3">
+                        <img src="static/3.png" alt="Step 3 Icon" height="40" width="40">
+                        <h3>Make it yours</h3>
+                        <p>Add, remove, and move words. Make new maps from the current one.</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="step4">
+                        <img src="static/4.png" alt="Step 4 Icon" height="40" width="40">
+                        <h3>Save and share</h3>
+                        <p>Keep your map in My maps. Download it to your computer. Share it with others.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="begin">
+        <div class="container">
+            <h2>Ready? Let's map a word!</h2>
+            <a href="homepage.html" class="button button-primary">Start a map &rarr;</a>
+        </div>
+    </section>
+</main>
+
+<footer class="footer">
+    <div class="footer-content">
+        <span class="footer-logo">Mappy</span>
+        <nav aria-label="Footer">
+            <a href="index.html#how">How It Works</a>
+            <a href="signin.html">Sign In</a>
+            <a href="#">Credits</a>
+        </nav>
+        <p class="credits">
+            Pictograms: Sergio Palao, ARASAAC (arasaac.org), Government of Aragon, CC BY-NC-SA.
+            Photos: Wikimedia Commons.
+        </p>
     </div>
-    <div class="container">
-      <!-- <a class="signin-link" id="user" href="signin.html"><h3 class="signin">user sign in</h3></a> -->
-      <!-- <a class="signin-link" id="delegate" href="signin.html"><h3 class="signin">delegate sign in</h3></a> -->
-      <!-- <a class="signin-link" id="create" href="signin.html?mode=create"><h3 class="signin">create an account</h3></a> -->
-      <a class="signin-link" id="user" href="/mappy/homepage.html"><h3 class="signin">user sign in</h3></a>
-      <a class="signin-link" id="delegate" href="/mappy/homepage.html"><h3 class="signin">delegate sign in</h3></a>
-      <a class="signin-link" id="create" href="/mappy/homepage.html"><h3 class="signin">create an account</h3></a>
-    </div>
-  </body>
+</footer>
+
+</body>
 </html>

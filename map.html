@@ -1,88 +1,88 @@
 <!DOCTYPE html>
-<html>
-  <head>
+<html lang="en">
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mappy - Map</title>
-    <link href="static/generatedwordcloud/map.css" rel="stylesheet" type="text/css" media="all">
-    <link type="image/png" rel="icon" href="map_small.png">
-    <style>
-      #status {
-        position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
-        background: #fff; border: 1px solid #ccc; border-radius: 8px;
-        padding: 8px 14px; font-family: Verdana; z-index: 20;
-      }
-      #status[hidden] { display: none; }
-      #back { position: fixed; top: 16px; left: 16px; font-family: Verdana; z-index: 20; }
+    <meta name="description" content="See related words, pictures, definitions, pronunciations for your word. Interact with the map to personalize it for you.">
 
-      #menu {
-        position: absolute; display: flex; flex-direction: column; gap: 6px;
-        background: #8dc5e4; border: 1px solid #ccc; border-radius: 8px; padding: 10px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15); font-family: Verdana; z-index: 10;
-      }
-      #menu[hidden] { display: none; }
-      #menu-title { font-weight: bold; margin-bottom: 4px; }
-      #add-form { display: flex; gap: 4px; }
+    <link rel="icon" href="static/logo.png" type="image/png">
 
-      #suggest {
-        position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
-        display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 90vw;
-        background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 12px 16px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15); font-family: Verdana; font-size: 20px; z-index: 30;
-      }
-      #suggest[hidden] { display: none; }
-      #suggest p { margin: 0 8px 0 0; }
-      #suggest button { font-size: 20px; padding: 6px 12px; cursor: pointer; }
-      #suggest button.close { background: none; border: none; color: #666; }
-
-      #more-less {
-        position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-        display: flex; gap: 12px; z-index: 20;
-      }
-      #more-less button { font-size: 18px; padding: 8px 16px; cursor: pointer; background: white; border: 2px groove #e6308a; border-radius: 8px;}
-    </style>
-  </head>
-  <body>
-    <a id="back" href="/mapp/homepage.html">&larr; new word</a>
-    <div id="save-share">
-      <button id="save-btn">save map</button>
-      <button id="share-btn">share map</button>
-    </div>
-    <div id="toast" hidden></div>
-    <button id="prev-btn" hidden>&larr; previous map</button>
-
-    <div id="confirm-box" hidden>
-      <div id="confirm-card">
-        <p id="confirm-text"></p>
-        <div id="confirm-buttons">
-          <button id="confirm-save">save to Mappy library, then go</button>
-          <button id="confirm-go">continue without saving</button>
-          <button id="confirm-cancel">stay here</button>
+    <link rel="stylesheet" href="static/all_styles.css">
+    <link rel="stylesheet" href="static/generatedwordcloud/map.css">
+</head>
+<body>
+    <header class="site-header">
+        <nav>
+            <div class="nav-left">
+            <a href="index.html" class="logo">
+                <img src="static/logo.png" alt="Mappy Logo" height="48" width="48">
+            </a>
+                <button id="prev-btn" class="button" hidden>&larr; previous map</button>
         </div>
-      </div>
-    </div>
-    <div id="more-less">
-      <button id="less-btn">&larr; see less</button>
-      <button id="more-btn">see more &rarr;</button>
-    </div>
-    <div id="status" hidden></div>
-    <div id="suggest" hidden></div>
+            <div class="nav-links" id="toolbar">
+                <a href="homepage.html" class="new-map button">+ Make new map</a>
+                <div id="download-share">
+                    <button id="download-btn" class="button">download map</button>
+                    <button id="share-btn" class="button">share map</button>
+                </div>
+                <div id="toast" hidden></div>
+            </div>
+        </nav>
+    </header>
+    <main>
+        <div id="confirm-box" hidden>
+            <div id="confirm-card">
+                <p id="confirm-text"></p>
+                <div id="confirm-buttons">
+                    <button id="confirm-save" class="button button-primary">save to Mappy library, then go</button>
+                    <button id="confirm-go" class="button">continue without saving</button>
+                    <button id="confirm-cancel" class="button">stay here</button>
+                </div>
+            </div>
+        </div>
+        <p class="tip">Click a word to learn more :)</p>
 
-    <svg id="wordcloud"></svg>
+        <svg id="wordcloud"></svg>
 
-    <div id="menu" hidden>
-      <div id="menu-title"></div>
-      <button id="recenter-btn">new map</button>
-      <button id="delete-btn">delete word</button>
-      <button id="release-btn">move word</button>
-      <form id="add-form">
-        <input id="add-input" placeholder="add connected word" autocomplete="off" required>
-        <button type="submit">add</button>
-      </form>
+        <div id="more-less">
+            <button id="less-btn" class="button">- See fewer words</button>
+            <button id="more-btn" class="button">+ See more words</button>
+        </div>
+        <div id="status" hidden></div>
+        <div id="suggest" hidden></div>
+
+
+        <aside id="panel" hidden>
+    <button id="panel-close" type="button" aria-label="Close">&times;</button>
+    <img id="picture" alt="" hidden referrerpolicy="no-referrer">
+    <h2 id="word"></h2>
+    <p id="def"></p>
+    <div id="def-buttons">
+        <button id="normal" class="button">Hear it</button>
+        <button id="slowed" class="button">Slowly</button>
     </div>
+
+    <form id="add-form">
+        <label for="add-input">Add a word</label>
+        <div class="add-row">
+            <input id="add-input" type="text" autocomplete="off" required>
+            <button type="submit" class="button">Add</button>
+        </div>
+    </form>
+    <div class="panel-actions">
+        <button id="recenter-btn" class="button">New map</button>
+        <button id="delete-btn" class="button remove">Remove</button>
+    </div>
+</aside>
+    </main>
 
     <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
     <script type="module" src="static/generatedwordcloud/map.js"></script>
-    <p>Pictograms: Sergio Palao, ARASAAC (arasaac.org), Government of Aragon, CC BY-NC-SA. Photos: Wikimedia Commons.</p>
-  </body>
+    <footer class="footer">
+        <div class="footer-content">
+            <p>Pictograms: Sergio Palao, ARASAAC (arasaac.org), Government of Aragon, CC BY-NC-SA. Photos: Wikimedia Commons.</p>
+        </div>
+    </footer>
+</body>
 </html>

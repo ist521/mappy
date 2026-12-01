@@ -1,0 +1,155 @@
+/* shared by helpers.html and people.html */
+
+.helpers-page {
+    padding-top: 40px;
+    padding-bottom: 64px;
+}
+
+.page-sub {
+    color: var(--ink-soft);
+}
+
+.helpers-page .card {
+    margin-top: 28px;
+}
+
+/* two columns on wide screens, stacked on narrow ones */
+.helper-layout {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 28px;
+    align-items: start;
+}
+
+.add-helper {
+    background: var(--tint-yellow);
+}
+
+.code-box {
+    margin: 20px 0;
+    padding: 20px;
+    background: var(--card);
+    border: 3px dashed var(--ink);
+    border-radius: 22px;
+    text-align: center;
+    font-family: var(--font-family-heading);
+    font-size: 3rem;
+    font-weight: var(--weight-strong);
+    letter-spacing: 6px;
+}
+
+.two-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.two-buttons .button {
+    padding: 12px 10px;
+    font-size: 1.1rem;
+    white-space: nowrap;
+}
+
+.note {
+    margin: 12px 0 0;
+    color: #1f6b35;
+}
+
+/* a row with a person's initial, name, and a button */
+.person-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.person {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+}
+
+.person-list .person {
+    padding: 14px 16px;
+    background: var(--tint-green);
+    border-radius: 20px;
+}
+
+.person-name {
+    flex: 1 1 140px;
+    font-size: 1.4rem;
+    font-weight: var(--weight-medium);
+}
+
+.avatar {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 3px solid var(--ink);
+    background: var(--g4);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-family-heading);
+    font-size: 1.5rem;
+    font-weight: var(--weight-strong);
+}
+
+.button.remove {
+    color: #a3184f;
+}
+
+/* people I help: a card per person */
+.people-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 28px;
+}
+
+.person-card {
+    background: var(--tint-blue);
+}
+.person-card .two-buttons {
+    margin-top: 20px;
+}
+
+.link-button {
+    margin-top: 14px;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--link);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.add-person {
+    border-style: dashed;
+    max-width: 560px;
+}
+
+.code-row {
+    display: flex;
+    gap: 10px;
+}
+.code-row input {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-family-heading);
+    font-size: 1.6rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+
+#code-message.error { color: #b3261e; }
+#code-message.info  { color: #1f6b35; }
+
+#account-bar .button {
+    min-height: 44px;
+    padding: 8px 18px;
+    font-size: 1.05rem;
+}

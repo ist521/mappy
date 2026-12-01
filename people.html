@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mappy - People I help</title>
+    <meta name="description" content="Make and open Mappy maps for the people you help.">
+
+    <link rel="icon" href="static/logo.png" type="image/png">
+
+    <link rel="stylesheet" href="static/all_styles.css">
+    <link rel="stylesheet" href="static/helpers/helpers.css">
+</head>
+<body>
+    <header class="site-header">
+        <nav>
+            <a href="index.html" class="logo">
+                <img src="static/logo.png" alt="" height="48" width="48">
+                Mappy
+            </a>
+            <div class="nav-links">
+                <div id="account-bar"></div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container helpers-page">
+        <h1>People I help</h1>
+        <p class="page-sub">Pick a person to make or open their maps.</p>
+
+        <p id="signed-out" class="card" hidden>
+            <a href="signin.html">Sign in</a> to see the people you help.
+        </p>
+
+        <div id="people-area" hidden>
+            <div id="people-list" class="people-grid"></div>
+
+            <section class="card add-person">
+                <h2>Add a person</h2>
+                <p>Ask them for the code on their "My helpers" page.</p>
+                <form id="code-form">
+                    <label for="code-input">Their code</label>
+                    <div class="code-row">
+                        <input id="code-input" type="text" autocomplete="off" required
+                               placeholder="K7P 4QX" maxlength="8">
+                        <button type="submit" class="button button-primary">Add</button>
+                    </div>
+                    <p id="code-message" role="alert" hidden></p>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <p class="credits">
+                Pictograms: Sergio Palao, ARASAAC (arasaac.org), Government of Aragon, CC BY-NC-SA.
+                Photos: Wikimedia Commons.
+            </p>
+        </div>
+    </footer>
+
+    <script type="module" src="static/homepage/account.js"></script>
+    <script type="module" src="static/helpers/people.js"></script>
+</body>
+</html>

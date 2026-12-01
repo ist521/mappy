@@ -1,12 +1,77 @@
-body { margin: 0; padding: 16px; font-family: sans-serif; background: #e7e7da; }
-#home-link { font-size: 18px; }
-h1 { margin: 16px 0; }
-#library-empty { font-size: 18px; }
-#library-empty[hidden] { display: none; }   /* needed */
-#library-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
-.map-card { background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 8px; }
-.map-card a { text-decoration: none; color: inherit; }
-.map-card img { width: 100%; border-radius: 4px; display: block; }
-.map-word { font-weight: bold; font-size: 20px; margin-top: 6px; }
-.map-date { color: #666; font-size: 14px; }
-.map-delete { margin-top: 6px; font-size: 14px; cursor: pointer; }
+.library-page {
+    padding-top: 40px;
+    padding-bottom: 64px;
+}
+
+.library-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+#new-map[hidden] { display: none; }
+
+#library-signed-out {
+    margin-top: 24px;
+}
+
+.map-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 28px;
+    margin-top: 32px;
+}
+
+.map-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px;
+}
+
+.map-link {
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.map-link img {
+    display: block;
+    width: 100%;
+    height: 160px;
+    object-fit: cover;
+    border: 3px solid var(--ink);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+}
+
+.map-word {
+    font-family: var(--font-family-heading);
+    font-size: 1.7rem;
+    font-weight: var(--weight-strong);
+}
+
+.map-date,
+.map-by {
+    margin: 0;
+    color: var(--ink-soft);
+}
+.map-by {
+    font-weight: var(--weight-medium);
+    color: #1f6b35;
+}
+
+.map-card .button {
+    align-self: flex-start;
+    margin-top: 10px;
+    min-height: 44px;
+    padding: 8px 18px;
+    font-size: 1.05rem;
+}
+.button.remove { color: #a3184f; }
+
+#account-bar .button {
+    min-height: 44px;
+    padding: 8px 18px;
+    font-size: 1.05rem;
+}

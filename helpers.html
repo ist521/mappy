@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mappy - My Helpers</title>
+    <meta name="description" content="Link helpers to your Mappy account so they can make and save maps for you.">
+
+    <link rel="icon" href="static/logo.png" type="image/png">
+
+    <link rel="stylesheet" href="static/all_styles.css">
+    <link rel="stylesheet" href="static/helpers/helpers.css">
+</head>
+<body>
+    <header class="site-header">
+        <nav>
+            <a href="index.html" class="logo">
+                <img src="static/logo.png" alt="" height="48" width="48">
+                Mappy
+            </a>
+            <div class="nav-links">
+                <div id="account-bar"></div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container helpers-page">
+        <h1>My helpers</h1>
+        <p class="page-sub">Helpers can make and save maps for you.</p>
+
+        <p id="signed-out" class="card" hidden>
+            <a href="signin.html">Sign in</a> to add helpers.
+        </p>
+
+        <div id="helper-area" class="helper-layout" hidden>
+            <section class="card add-helper">
+                <h2>Add a helper</h2>
+                <p>Give this code to your helper.</p>
+                <div id="my-code" class="code-box">······</div>
+                <div class="two-buttons">
+                    <button id="copy-code" type="button" class="button">Copy code</button>
+                    <a id="email-code" class="button" href="#">Send by email</a>
+                </div>
+                <p id="copy-note" class="note" hidden>Copied.</p>
+            </section>
+
+            <section class="card">
+                <h2>Your helpers</h2>
+                <p id="no-helpers" hidden>No helpers yet.</p>
+                <ul id="helper-list" class="person-list"></ul>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <p class="credits">
+                Pictograms: Sergio Palao, ARASAAC (arasaac.org), Government of Aragon, CC BY-NC-SA.
+                Photos: Wikimedia Commons.
+            </p>
+        </div>
+    </footer>
+
+    <script type="module" src="static/homepage/account.js"></script>
+    <script type="module" src="static/helpers/helpers.js"></script>
+</body>
+</html>

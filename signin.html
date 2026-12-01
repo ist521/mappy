@@ -1,49 +1,71 @@
 <!DOCTYPE html>
-<html>
-  <head>
+<html lang="en">
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mappy - Sign In</title>
-    <link href="static/signin/signin.css" rel="stylesheet" type="text/css" media="all">
-    <link type="image/png" rel="icon" href="map_small.png">
-  </head>
-  <body>
-    <a id="back-link" href="index.html">&larr; back</a>
+    <meta name="description" content="Sign in to Mappy to access your saved maps and connect with helpers.">
 
-    <div id="signin-card">
-      <h1 id="signin-title">Sign in</h1>
+    <link rel="icon" href="static/logo.png" type="image/png">
 
-      <button id="google-btn" type="button">Sign in with Google</button>
-      <p class="or">or</p>
-
-      <form id="signin-form">
-        <label id="name-row" hidden>
-          Your name
-          <input id="name" type="text" autocomplete="name">
-        </label>
-        <label>
-          Email
-          <input id="email" type="email" autocomplete="email" required>
-        </label>
-        <label>
-          Password
-          <input id="password" type="password" autocomplete="current-password" required>
-        </label>
-        <label class="show-password">
-          <input id="show-password" type="checkbox"> show password
-        </label>
-        <p id="message" role="alert" hidden></p>
-        <button id="submit-btn" type="submit">Sign in</button>
-      </form>
-
-      <button id="forgot-btn" type="button" class="link-btn">Forgot password?</button>
-      <p id="switch-row">
-        <span id="switch-text">New to Mappy?</span>
-        <a id="switch-link" href="signin.html?mode=create">Create an account</a>
-      </p>
-      <p><a href="homepage.html">Continue without an account</a></p>
-    </div>
-
-    <script type="module" src="static/signin/signin.js"></script>
-  </body>
+    <link rel="stylesheet" href="static/all_styles.css">
+    <link rel="stylesheet" href="static/signin/signin.css">
+</head>
+<body>
+    <header class="site-header">
+    <nav>
+        <a href="index.html" class="logo">
+            <img src="static/logo.png" alt="Mappy Logo" height="48" width="48">
+            Mappy
+        </a>
+    </nav>
+    </header>
+    <main>
+        <section class="signin">
+            <div class="card" id="card-signin">
+                <h1 id="signin-title">Sign In</h1>
+                <p class="signin-sub">For users and helpers.</p>
+                <fieldset id="role-row" class="role-choice" hidden>
+                    <legend>Who will be using this account?</legend>
+                    <label class="role-option">
+                        <input type="radio" name="role" value="user">
+                        <span><i>Me.</i> I want to explore words and their connections.</span>
+                    </label>
+                    <label class="role-option">
+                        <input type="radio" name="role" value="helper">
+                        <span><i>A helper.</i> I help someone: family, friend, therapist</span>
+                    </label>
+                </fieldset>
+                <button id="google-btn" type="button" class="button google-btn">Sign in with Google</button>
+                <p class="or">or</p>
+                <form id="signin-form">
+                    <div id="name-row" hidden>
+                        <label for="name">Name</label>
+                        <input type="text" id="name" autocomplete="name">
+                    </div>
+                    <div class="field">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" autocomplete="email" required>
+                    </div>
+                    <div class="field">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" autocomplete="current-password" required>
+                    </div>
+                    <label class="show-password">
+                        <input id="show-password" type="checkbox"> Show password
+                    </label>
+                    <p id="message" role="alert" hidden></p>
+                    <button type="submit" id="submit-btn" class="button button-primary">Sign In</button>
+                </form>
+                <button class="forget-button" id="forgot-btn" type="button">Forgot password?</button>
+            </div>
+            <div class="create">
+                <span id="switch-text">New to Mappy?</span>
+                <a id="switch-link" href="signin.html?mode=create" class="button">Create an account</a>
+            </div>
+            <p class="skip"><a href="homepage.html">Continue without an account</a></p>
+        </section>
+    </main>
+    <script type="module" src="static/signin/signinOLD.js"></script>
+</body>
 </html>
