@@ -19,12 +19,13 @@
                 <img src="static/logo.png" alt="Mappy Logo" height="48" width="48">
             </a>
                 <button id="prev-btn" class="button" hidden>&larr; previous map</button>
+                <a href="library.html" class="library button"><img src="static/library.png" alt="My Maps" width="20" height="20">my maps</a>
+                <a href="homepage.html" class="new-map button">+ make new map</a>
         </div>
             <div class="nav-links" id="toolbar">
-                <a href="homepage.html" class="new-map button">+ Make new map</a>
                 <div id="download-share">
-                    <button id="download-btn" class="button">download map</button>
-                    <button id="share-btn" class="button">share map</button>
+                    <button id="download-btn" class="button">download map<img src="static/download.png" alt="Download" width="20" height="20"></button>
+                    <button id="share-btn" class="button">share map<img src="static/share.png" alt="Share" width="20" height="20"></button>
                 </div>
                 <div id="toast" hidden></div>
             </div>
@@ -41,13 +42,20 @@
                 </div>
             </div>
         </div>
-        <p class="tip">Click a word to learn more :)</p>
-
-        <svg id="wordcloud"></svg>
+        <div class="map-area">
+            <div class="legend-box">
+                <h3 class="legend-title">what the colors mean</h3>
+                <ul id="legend" aria-label="What the colors mean"></ul>
+            </div>
+            <div class="map-column">
+                <p class="tip">Click a word to learn more :)</p>
+                <svg id="wordcloud"></svg>
+            </div>
+        </div>
 
         <div id="more-less">
-            <button id="less-btn" class="button">- See fewer words</button>
-            <button id="more-btn" class="button">+ See more words</button>
+            <button id="less-btn" class="button">- see fewer words</button>
+            <button id="more-btn" class="button">+ see more words</button>
         </div>
         <div id="status" hidden></div>
         <div id="suggest" hidden></div>
@@ -59,20 +67,25 @@
     <h2 id="word"></h2>
     <p id="def"></p>
     <div id="def-buttons">
-        <button id="normal" class="button">Hear it</button>
-        <button id="slowed" class="button">Slowly</button>
+        <button id="normal" class="button"><img src="static/hear.png" alt="Hear it" width="20" height="20">hear it</button>
+        <button id="slowed" class="button"><img src="static/hear.png" alt="Slower" width="20" height="20">slower</button>
+    </div>
+
+    <div id="category-row">
+        <p class="panel-label">change color group:</p>
+        <div id="category-buttons"></div>
     </div>
 
     <form id="add-form">
-        <label for="add-input">Add a word</label>
+        <label for="add-input">add a word:</label>
         <div class="add-row">
             <input id="add-input" type="text" autocomplete="off" required>
-            <button type="submit" class="button">Add</button>
+            <button type="submit" class="button">add</button>
         </div>
     </form>
     <div class="panel-actions">
-        <button id="recenter-btn" class="button">New map</button>
-        <button id="delete-btn" class="button remove">Remove</button>
+        <button id="recenter-btn" class="button">+ new map</button>
+        <button id="delete-btn" class="button remove">- remove</button>
     </div>
 </aside>
     </main>

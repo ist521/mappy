@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mappy - Account</title>
+    <meta name="description" content="Change your Mappy name, email, password, or account type.">
+
+    <link rel="icon" href="static/logo.png" type="image/png">
+
+    <link rel="stylesheet" href="static/all_styles.css">
+    <link rel="stylesheet" href="static/account/account.css">
+</head>
+<body>
+    <header class="site-header">
+        <nav>
+            <a href="index.html" class="logo">
+                <img src="static/logo.png" alt="" height="48" width="48">
+                Mappy
+            </a>
+            <div class="nav-links">
+                <div id="account-bar"></div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container account-page">
+        <h1>Account</h1>
+        <p id="account-email" class="page-sub"></p>
+
+        <p id="signed-out" class="card" hidden>
+            <a href="signin.html">Sign in</a> to change your account.
+        </p>
+
+        <div id="account-area" class="account-grid" hidden>
+
+            <form id="name-form" class="card">
+                <h2>Your name</h2>
+                <label for="name-input">Name</label>
+                <input id="name-input" type="text" autocomplete="name" required>
+                <button type="submit" class="button button-primary">Save name</button>
+                <p class="message" role="alert" hidden></p>
+            </form>
+
+            <form id="role-form" class="card">
+                <h2>Who uses this account?</h2>
+                <fieldset class="role-choice">
+                    <legend class="sr-only">Account type</legend>
+                    <label class="role-option">
+                        <input type="radio" name="role" value="user">
+                        <span><strong>Me</strong> I explore words.</span>
+                    </label>
+                    <label class="role-option">
+                        <input type="radio" name="role" value="helper">
+                        <span><strong>A helper</strong> I help someone.</span>
+                    </label>
+                </fieldset>
+                <button type="submit" class="button button-primary">Save</button>
+                <p class="message" role="alert" hidden></p>
+            </form>
+
+            <!-- email and password: only for accounts that sign in with a password -->
+            <form id="email-form" class="card password-only">
+                <h2>Email</h2>
+                <label for="new-email">New email</label>
+                <input id="new-email" type="email" autocomplete="email" required>
+                <label for="email-password">Your password</label>
+                <input id="email-password" type="password" autocomplete="current-password" required>
+                <button type="submit" class="button button-primary">Change email</button>
+                <p class="message" role="alert" hidden></p>
+            </form>
+
+            <form id="password-form" class="card password-only">
+                <h2>Password</h2>
+                <label for="old-password">Current password</label>
+                <input id="old-password" type="password" autocomplete="current-password" required>
+                <label for="new-password">New password</label>
+                <input id="new-password" type="password" autocomplete="new-password" minlength="6" required>
+                <button type="submit" class="button button-primary">Change password</button>
+                <p class="message" role="alert" hidden></p>
+            </form>
+
+            <p id="google-note" class="card google-only" hidden>
+                You sign in with Google. To change your email or password, go to your Google account.
+            </p>
+
+            <form id="delete-form" class="card delete-card">
+                <h2>Delete account</h2>
+                <p>This removes your account, your saved maps, and your helper links. It can't be undone.</p>
+                <div class="password-only">
+                    <label for="delete-password">Your password</label>
+                    <input id="delete-password" type="password" autocomplete="current-password">
+                </div>
+                <button type="submit" class="button delete-button">Delete my account</button>
+                <p class="message" role="alert" hidden></p>
+            </form>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <p class="credits">
+                Pictograms: Sergio Palao, ARASAAC (arasaac.org), Government of Aragon, CC BY-NC-SA.
+                Photos: Wikimedia Commons.
+            </p>
+        </div>
+    </footer>
+
+    <script type="module" src="static/homepage/account.js"></script>
+    <script type="module" src="static/account/account-page.js"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+.account-page {
+    padding-top: 40px;
+    padding-bottom: 64px;
+}
+
+.page-sub {
+    color: var(--ink-soft);
+}
+
+#signed-out {
+    margin-top: 24px;
+}
+
+.account-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 28px;
+    margin-top: 28px;
+    align-items: start;
+}
+
+/* each form: label above its box, button at the bottom */
+.account-grid form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.account-grid h2 {
+    font-size: var(--text-h4);
+    margin-bottom: 10px;
+}
+.account-grid input[type="text"],
+.account-grid input[type="email"],
+.account-grid input[type="password"] {
+    margin-bottom: 10px;
+}
+.account-grid form .button {
+    align-self: flex-start;
+    margin-top: 6px;
+}
+
+.message {
+    margin: 10px 0 0;
+}
+.message.error { color: #b3261e; }
+.message.info  { color: #1f6b35; }
+
+[hidden] { display: none !important; }
+
+/* user / helper choice */
+.role-choice {
+    border: none;
+    padding: 0;
+    margin: 0 0 6px;
+}
+.role-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    border: var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-weight: var(--weight-normal);
+}
+.role-option input {
+    width: 22px;
+    height: 22px;
+}
+.role-option strong {
+    display: block;
+}
+.role-option:has(input:checked) {
+    background: var(--tint-green);
+}
+
+.google-only {
+    background: var(--tint-blue);
+}
+
+/* delete: clearly different, but not scary-red everywhere */
+.delete-card {
+    border-style: dashed;
+}
+.delete-button {
+    background: #a3184f;
+    border-color: #a3184f;
+    color: #ffffff;
+    box-shadow: 0 5px 0 #5c0d2c;
+}

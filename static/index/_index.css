@@ -44,3 +44,47 @@
 .landing-link {
     text-decoration: underline;
 }
+
+.try {
+    color: white;
+}
+
+.intro-text {
+    margin-bottom: 32px;
+}
+
+.intro-text h2 {
+    margin: 0;
+}
+
+.intro .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 48px;
+    align-items: center;
+}
+
+.desc p {
+    margin: 0 0 16px;
+}
+
+.video video {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow);
+    background: var(--card);
+}
+
+.eg {
+    text-align: center;
+    margin-top: 14px;
+}
+
+@media (max-width: 800px) {
+    .intro .grid {
+        grid-template-columns: 1fr; gap: 28px;
+    }
+}

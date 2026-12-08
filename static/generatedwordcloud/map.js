@@ -7,6 +7,7 @@ import { saveMap } from "../firebase/firebase.js";
 
 const d3 = window.d3;
 
+
 // ---------- settings ----------
 const NUM_WORDS = 16;
 const GLOVE_WEIGHT = 0.5;     // how much GloVe counts (0–1); MiniLM gets the rest
@@ -23,6 +24,8 @@ const WORD_FONT = 24;
 const MINILM_MODEL = "Xenova/all-MiniLM-L6-v2";   // must match MINILM_MODEL in export_vocab.py
 const STEP = 2;          // how many words each button adds or removes
 const MAX_WORDS = 30;
+const R_MIN = 0.28;   // most related word: this far from the center (share of the space)
+const R_MAX = 1.0;   // least related word
 
 const statusEl = document.getElementById("status");
 function setStatus(msg) {
@@ -42,15 +45,16 @@ let currentForce = false;
 
 async function init() {
   setStatus("Loading words… (the first visit can take a minute)");
-  const [ext, meta, words, buf, pool, mbuf, antonyms] = await Promise.all([
-    pipeline("feature-extraction", MINILM_MODEL),
-    fetch("data/meta.json").then(r => r.json()),
-    fetch("data/words.json").then(r => r.json()),
-    fetch("data/vectors.bin").then(r => r.arrayBuffer()),
-    fetch("data/pool.json").then(r => r.json()),
-    fetch("data/pool_minilm.bin").then(r => r.arrayBuffer()),
-    fetch("data/antonyms.json").then(r => r.json()),
-  ]);
+  const [ext, meta, words, buf, pool, mbuf, antonyms, sensesData] = await Promise.all([
+  pipeline("feature-extraction", MINILM_MODEL),   // -> ext
+  fetch("data/meta.json").then(r => r.json()),     // -> meta
+  fetch("data/words.json").then(r => r.json()),    // -> words
+  fetch("data/vectors.bin").then(r => r.arrayBuffer()),     // -> buf
+  fetch("data/pool.json").then(r => r.json()),     // -> pool
+  fetch("data/pool_minilm.bin").then(r => r.arrayBuffer()), // -> mbuf
+  fetch("data/antonyms.json").then(r => r.json()), // -> antonyms
+  fetch("data/senses.json").then(r => r.json()),   // -> sensesData (must be LAST)
+]);
   extractor = ext;
   DIM = meta.dim;   QSCALE = meta.scale;  VECS = new Int8Array(buf);
   MDIM = meta.mdim; MSCALE = meta.mscale; MVECS = new Int8Array(mbuf);
@@ -60,6 +64,7 @@ async function init() {
   HUB = pool.hub;
   HUBM = pool.hubm;
   ANTONYMS = antonyms;
+  senses = sensesData;
 }
 
 function unpack(arr, i, dim, scale) {
@@ -252,22 +257,18 @@ function buildGraph(word, item) {
   nodeVecs.clear();
   words.forEach((w, k) => nodeVecs.set(w, items[k]));
 
-  // color groups: biggest cluster first, single words get -1 (gray)
-  const labels = cluster(items.slice(1), CLUSTER_DIST);
-  const sizes = {};
-  labels.forEach(gr => { sizes[gr] = (sizes[gr] || 0) + 1; });
-  const multi = Object.keys(sizes).map(Number)
-    .filter(gr => sizes[gr] > 1)
-    .sort((a, b) => sizes[b] - sizes[a]);
-  const remap = new Map(multi.map((gr, n) => [gr, n]));
+  // which words belong together (fruit vs. computers), so they're placed side by side
+  const clusters = cluster(items.slice(1), CLUSTER_DIST);
 
   const nodes = [{ id: word, center: true, group: -1, sim: 1 }];
   chosen.forEach((c, k) => {
     nodes.push({
       id: WORDS[c.wi],
       center: false,
-      group: remap.has(labels[k]) ? remap.get(labels[k]) : -1,
+      group: sfaCategory(word, WORDS[c.wi]),
       sim: c.sim,
+      group: sfaCategory(word, WORDS[c.wi]),
+      cluster: clusters[k],
     });
   });
 
@@ -289,6 +290,8 @@ const height = mapBox.height || window.innerHeight;
 const SCALE = Math.min(width, height) * SPREAD;   // pixels per 1.0 of distance (fits the screen)
 
 const svg = d3.select("#wordcloud").attr("width", width).attr("height", height)
+  .attr("viewBox", `0 0 ${width} ${height}`)
+  .attr("preserveAspectRatio", "xMidYMid meet")
   .style("font-family", "Lexend, sans-serif");
 const linkLayer = svg.append("g");
 const nodeLayer = svg.append("g");
@@ -297,22 +300,102 @@ let nodes = [];
 let links = [];
 let selected = null;
 
-// color-blind safe group colors (same as --g1 to --g6 in all_styles.css), black text on all
-const GROUP_COLORS = ["#ea8340", "#9ccff4", "#58c796", "#fbf492", "#5198db", "#dd9fc3"];
+// colors come from --g1 to --g6 in all_styles.css
+const cssColor = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+const SFA = [
+  { label: "group",            color: cssColor("--g2") },   // sky blue
+  { label: "does",             color: cssColor("--g1") },   // vermilion
+  { label: "looks like / has", color: cssColor("--g4") },   // yellow
+  { label: "where",            color: cssColor("--g3") },   // green
+  { label: "used with",        color: cssColor("--g6") },   // pink
+  { label: "goes with",        color: cssColor("--g5") },   // blue
+];
+
+const GOES_WITH = 5;
+
+// patterns in a meaning's WordNet info that point to a category
+const PLACE = /\b(building|structure|area|region|room|place|location|facility|tract|land|body of water|establishment|dwelling|housing|shelter|enclosure|site)\b/;
+const PLACE_DEF = /\b(place|area|building|room|region|land) (where|for|in which|that|used)\b/;
+const USED_WITH = /\b(device|implement|tool|instrument|equipment|container|utensil|restraint|apparatus|vehicle|toy|furniture|clothing|accessory)\b/;
+const BODY = /\b(body part|body covering|external body part|appendage|hair|fur|skin|feather)\b/;
+
+const kindsOf = s => " " + ((s.h || "") + " " + (s.p || []).map(x => x[0]).join(" ")).toLowerCase() + " ";
+const parentsOf = s => (s.p || []).slice(1).map(x => x[0].toLowerCase());
+
+// which SFA category word w is for the center word (uses the meaning that fits the map)
+function sfaCategory(target, w) {
+  const s = senseFor(w);
+  if (!s || !s.p) return GOES_WITH;
+  const t = rankSenses(target)[0] || null;   // the center word always keeps its best meaning
+  const wKinds = kindsOf(s);
+  const pos = s.p[0][1].slice(-1);                 // n = noun, v = verb, a = describing word
+  // group (nouns only): a broader kind of the target (dog -> animal), a kind of it
+  // (dog -> poodle), or the same kind of thing (pencil and pen are both writing tools)
+  if (t && pos === "n") {
+    const tWords = (t.h + " " + parentsOf(t).join(" ")).toLowerCase().split(/\s+/);
+    if (tWords.includes(w) || parentsOf(t).includes(w)) return 0;
+    // same kind of thing, up to two levels up (pear and apple are "pome"; peach and apple are "fruit")
+    const tParents = parentsOf(t).slice(0, 2);
+    if (parentsOf(s).slice(0, 2).some(p => tParents.includes(p))) return 0;
+  }
+  if (pos === "n" && parentsOf(s).includes(target)) return 0;
+  if (pos === "v") return 1;
+  if (pos === "a" || BODY.test(wKinds)) return 2;
+  if (PLACE.test(wKinds) || PLACE_DEF.test(s.d)) return 3;
+  if (USED_WITH.test(wKinds)) return 4;
+  return GOES_WITH;
+}
+
+// color key under the tip (built from SFA, so it always matches the chips)
+const legend = document.getElementById("legend");
+if (legend) {
+  SFA.forEach(c => {
+    const item = document.createElement("li");
+    item.textContent = c.label;
+    item.style.background = c.color;
+    legend.appendChild(item);
+  });
+}
+
+// side panel: buttons to move a word to a different SFA category
+const categoryRow = document.getElementById("category-row");
+const categoryButtons = document.getElementById("category-buttons");
+SFA.forEach((c, i) => {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "category-btn";
+  btn.textContent = c.label;
+  btn.style.background = c.color;
+  btn.dataset.group = i;
+  btn.onclick = () => {
+    if (!selected || selected.center) return;
+    selected.group = i;
+    update(0);            // recolor without moving any words
+    markCategory();
+  };
+  categoryButtons.appendChild(btn);
+});
+
+// outlines the button for the open word's current category
+function markCategory() {
+  categoryButtons.querySelectorAll("button").forEach(b =>
+    b.setAttribute("aria-pressed", String(!!selected && Number(b.dataset.group) === selected.group)));
+}
 
 function chipFill(d) {
   if (d.center) return "#000";
-  if (d.group < 0) return "#ffffff";        // words without a group are white
-  return GROUP_COLORS[d.group % GROUP_COLORS.length];
+  if (d.group < 0) return "#ffffff";
+  return SFA[d.group]?.color || "#ffffff";
 }
 
+// words are pulled toward their home spot; "collide" only nudges them apart if they overlap
 const simulation = d3.forceSimulation()
-  .force("link", d3.forceLink()
-    .id(d => d.id)
-    .distance(d => (1 - d.sim) * SCALE)
-    .strength(d => (d.source.center || d.target.center) ? 1 : 0.2))
+  .force("link", d3.forceLink().id(d => d.id).strength(0))   // lines are drawn but don't pull
+  .force("x", d3.forceX(d => d.tx ?? d.x).strength(0.15))
+  .force("y", d3.forceY(d => d.ty ?? d.y).strength(0.15))
+  .force("charge", d3.forceManyBody().strength(-40))   // spreads words so they fill the space
   .force("collide", d3.forceCollide(d => (d.w || 120) / 2 + 6))
-  .force("charge", d3.forceManyBody().strength(-60))   // spreads words evenly around the center
   .on("tick", ticked);
 
 // drag moves a word and leaves it where you drop it
@@ -331,8 +414,8 @@ function update(alpha = 0.3) {
   linkLayer.selectAll("line")
     .data(links, linkKey)
     .join("line")
-    .attr("stroke", "#999")
-    .attr("stroke-width", d => ((d.source.center || d.target.center) ? 1.5 : 1));
+    .attr("stroke", d => `rgba(0, 0, 0, ${0.75 - 0.5 * closeness(d.sim)})`)
+    .attr("stroke-width", d => 6 - 4.5 * closeness(d.sim));
 
   const chips = nodeLayer.selectAll("g.word")
     .data(nodes, d => d.id)
@@ -408,6 +491,17 @@ function ticked() {
     .attr("transform", d => `translate(${d.x},${d.y})`);
 }
 
+// lowest and highest similarity among the words on the map
+function simRange() {
+  const sims = nodes.filter(n => !n.center).map(n => n.sim);
+  return sims.length ? [Math.min(...sims), Math.max(...sims)] : [0, 1];
+}
+// 0 = most related word on this map, 1 = least related
+function closeness(sim) {
+  const [lo, hi] = simRange();
+  return hi > lo ? (hi - sim) / (hi - lo) : 0.5;
+}
+
 function loadGraph(graph) {
   nodes = graph.nodes.map(d => ({ ...d }));
   links = graph.links.map(d => ({ ...d }));
@@ -416,12 +510,15 @@ function loadGraph(graph) {
   center.fy = center.y = height / 2;
   // start words in a circle around the center, at their target distance
   // (sorted by color group, so related words sit next to each other)
-  const others = nodes.filter(n => !n.center).sort((a, b) => a.group - b.group);
+  const others = nodes.filter(n => !n.center)
+    .sort((a, b) => (a.cluster ?? 0) - (b.cluster ?? 0) || a.group - b.group);
+  // each word gets a home spot on an oval: closer to the center = more related
+  const rx = width / 2 - 60, ry = height / 2 - 30;
   others.forEach((n, k) => {
     const angle = (2 * Math.PI * k) / others.length;
-    const r = (1 - n.sim) * SCALE;
-    n.x = center.x + r * Math.cos(angle);
-    n.y = center.y + r * Math.sin(angle);
+    const r = R_MIN + closeness(n.sim) * (R_MAX - R_MIN);
+    n.tx = n.x = center.x + r * rx * Math.cos(angle);
+    n.ty = n.y = center.y + r * ry * Math.sin(angle);
   });
   hideMenu();
   update(1);
@@ -467,6 +564,8 @@ function onWordClick(event, d) {
   showGuide(d);
   menu.hidden = false;
   markSelected();
+  categoryRow.hidden = d.center;    // the center word has no category
+  markCategory();
 }
 
 function hideMenu() {
@@ -511,7 +610,7 @@ async function addWord(word, anchor, force = false) {
   const newNode = {
     id: word,
     center: false,
-    group: anchor.center ? -1 : anchor.group,   // takes the clicked word's color family
+    group: GOES_WITH,          // set just below, once the word's meaning is known   // takes the clicked word's color family
     sim: simTo(center),
     x: anchor.x + 30,
     y: anchor.y + 30,
@@ -526,6 +625,7 @@ async function addWord(word, anchor, force = false) {
   });
 
   nodeVecs.set(word, v);
+  newNode.group = sfaCategory(center.id, word);
   nodes.push(newNode);
   links.push(...newLinks);
   update();
@@ -567,7 +667,7 @@ function snapshot() {
     force: currentForce,
     count: numWords,
     nodes: nodes.map(n => ({ id: n.id, center: n.center, group: n.group, sim: n.sim,
-                             x: n.x, y: n.y, fx: n.fx, fy: n.fy })),
+                             x: n.x, y: n.y, fx: n.fx, fy: n.fy, tx: n.tx, ty: n.ty })),
     links: links.map(l => ({ source: l.source.id || l.source, target: l.target.id || l.target, sim: l.sim })),
     vecs: new Map(nodeVecs),
   };
@@ -675,41 +775,69 @@ guideImg.onerror = () => { guideImg.hidden = true; };   // hide pictures that fa
 let wikiphotos = {}
 let senses = {}
 fetch("data/photos.json").then(response => response.json()).then(data => {wikiphotos = data; }).catch(() => {});
-fetch("data/senses.json").then(response => response.json()).then(data => {senses = data; }).catch(() => {});
 
 const SKIP = new Set("a an the of or and in to with by for as on at from that which is are be any one two some its it into used".split(" "));
 
 // avg glove vector of words
-function textVector(text) {
+function textVector(text, leaveOut) {
   const sum = new Float32Array(DIM);  // assuming 300-dimensional glove vectors
   let n = 0;
   for (const w of text.toLowerCase().split(/[^a-z]/)) {
-    if(!w || SKIP.has(w) || !INDEX.has(w)) continue;
+    if(!w || (leaveOut && sameWord(w, leaveOut)) || SKIP.has(w) || !INDEX.has(w)) continue;
     gloveOf(INDEX.get(w)).forEach((x, k) => { sum[k] += x; });
     n++;
   }
   return n ? normalize(sum) : null;
 }
 
-// find meaning of word that best fits other words + definitions that are more frequently used
-function senseFor(word){
-  const options = senses[word];
-  if(!options || !options.length) return null;
-  if(options.length === 1) return options[0];
-  const context = new Float32Array(DIM);
+  // a meaning only counts if its definition matches what the word means on this map:
+// either the word itself (as the word model knows it, e.g. "mac" = computer)
+// or the center word. Below this score, show no definition or picture rather than a wrong one.
+const SENSE_MIN = 0.31;
+
+// what a word means on this map: the word itself plus its closest map words.
+// When checking meaning s, skip neighbors that share that meaning (mac and macintosh
+// are both "raincoat", so they can't vouch for each other)
+function meaningContext(word, s) {
+  const code = s?.p?.[0]?.[1];
+  const sharesMeaning = w => code && (senses[w] || []).some(o => o.p?.[0]?.[1] === code);
+  const near = nearestWords(word, 6).filter(w => !sharesMeaning(w)).slice(0, 2);
+  const sum = new Float32Array(DIM);
   let n = 0;
-  nodeVecs.forEach((item, w) => {
-    if (w !== word && item.g) { item.g.forEach((x, k) => { context[k] += x; }); n++; }
+  [word, ...near].forEach(w => {
+    const g = nodeVecs.get(w)?.g || (INDEX.has(w) ? normalize(gloveOf(INDEX.get(w))) : null);
+    if (g) { g.forEach((x, k) => { sum[k] += x; }); n++; }
   });
-  if (!n) return options[0];
-  const c = normalize(context);
-  let best = options[0], bestScore = -Infinity;
-  for (const s of options) {
-    const v = textVector(s.d + " " + s.h);
-    const score = (v ? dot(v, c) : 0) + 0.1 * s.c;
-    if (score > bestScore) {bestScore = score; best = s;}
-  }
-  return best;
+  return n ? normalize(sum) : null;
+}
+
+// a meaning only counts if its definition matches the word's closest words on the map
+function meaningFits(s, word) {
+  const v = textVector(s.d + " " + s.h, word);
+  const c = meaningContext(word, s);
+  if (!v || !c) return true;                  // can't check: keep it
+  return dot(v, c) >= SENSE_MIN;
+}
+// Wikipedia must beat WordNet by this much (WordNet is simpler to read)
+
+// find meaning of word that best fits other words + definitions that are more frequently used
+// (null if none of its meanings match how the word is used on this map)
+// the best-ranked meaning that matches how the word is used on this map (null if none fit)
+function senseFor(word) {
+  return rankSenses(word).find(s => meaningFits(s, word)) || null;
+}
+
+// all of a word's meanings, best fit for this map first
+function rankSenses(word) {
+  const options = senses[word];
+  if (!options || !options.length) return [];
+  if (options.length === 1) return options;
+  const c = meaningContext(word);
+  if (!c) return options;
+    const score = s => { const v = textVector(s.d + " " + s.h, word); return (v ? dot(v, c) : 0) + 0.1 * s.c; };
+  return options.map(s => ({ s, score: score(s) }))
+                .sort((a, b) => b.score - a.score)
+                .map(x => x.s);
 }
 
 // 1. pictures
@@ -726,8 +854,7 @@ async function searchArasaac(query) {
 }
 
 const pictureDoc = new Map();
-async function pictureFor(word) {
-  const sense = senseFor(word);
+async function pictureFor(sense) {
   if (!sense) return null;
   const key = sense.p[0][1];
   if (pictureDoc.has(key)) return pictureDoc.get(key);
@@ -749,6 +876,67 @@ async function pictureFor(word) {
   return url; 
 }
 
+// backup meaning from Wikipedia, searched together with the center word ("mac apple")
+
+// the map words closest to this one (they show which meaning the models used)
+function nearestWords(word, count = 2) {
+  const v = nodeVecs.get(word);
+  if (!v) return currentWord && currentWord !== word ? [currentWord] : [];
+  return [...nodeVecs.entries()]
+    .filter(([w]) => w !== word)
+    .map(([w, item]) => [w, simBetween(v, item)])
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, count)
+    .map(([w]) => w);
+}
+
+// pictures that are just a logo or the word written out don't help, so skip them
+const NOT_A_PICTURE = /logo|wordmark|\bicon\b|signature/i;
+
+// backup meaning from Wikipedia: first searched with the word's closest map words
+// ("android blackberry tablet"), then with the word alone if that finds nothing
+const wikiCache = new Map();
+async function wikiFor(word) {
+  const near = nearestWords(word);
+  const key = [word, ...near].join(" ");
+  if (wikiCache.has(key)) return wikiCache.get(key);
+  const c = meaningContext(word);
+  const result = (await wikiSearch(key, word, c)) || (await wikiSearch(word, word, c));
+  wikiCache.set(key, result);
+  return result;
+}
+
+async function wikiSearch(query, word, c) {
+  try {
+    const url = "https://en.wikipedia.org/w/api.php?" + new URLSearchParams({
+      action: "query", format: "json", origin: "*",
+      generator: "search", gsrsearch: query, gsrlimit: "5",
+      prop: "extracts|pageimages|pageprops", ppprop: "disambiguation",
+      exintro: "1", explaintext: "1", exsentences: "1", exlimit: "5",
+      piprop: "thumbnail", pithumbsize: "300",
+    });
+    const data = await (await fetch(url)).json();
+    const pages = Object.values(data.query?.pages || {})
+      .filter(p => p.extract && !p.pageprops)                                  // skip "may refer to" pages
+      .filter(p => new RegExp("\\b" + word + "(s|es)?\\b", "i").test(p.title));  // title must name the word
+    let best = null, bestScore = -Infinity;
+    for (const p of pages) {
+      const v = textVector(p.extract, word);
+      const score = (v && c ? dot(v, c) : 0) - 0.02 * p.index;   // small tie-break for search rank
+      if (score > bestScore) { bestScore = score; best = p; }
+    }
+    if (!best) return null;
+    const img = best.thumbnail?.source;
+    return {
+      d: best.extract.replace(/\s*\([^()]*\)/g, "").replace(/\s+/g, " ").trim(),
+      img: img && !NOT_A_PICTURE.test(decodeURIComponent(img)) ? img : null,
+    };
+  } catch (err) {
+    console.warn("Wikipedia lookup failed for", query, err);
+    return null;
+  }
+}
+
 // 2. pronunciation
 function say(rate) {
   if (!guideWord) return;
@@ -762,11 +950,26 @@ document.getElementById("normal").onclick = () => say(1);
 document.getElementById("slowed").onclick = () => say(0.3);
 
 // fills the side panel for a clicked word (the picture arrives a moment later)
+// fills the side panel for a clicked word (the picture arrives a moment later)
+// fills the side panel: WordNet or Wikipedia, whichever fits this map better
+// fills the side panel: WordNet if a meaning fits this map, otherwise Wikipedia
 async function showGuide(d) {
   guideWordElement.textContent = d.id;
-  guideDef.textContent = senseFor(d.id)?.d || "";
   guideImg.hidden = true;
-  const url = await pictureFor(d.id);
+  let url = null;
+  const sense = senseFor(d.id);
+  if (sense) {
+    guideDef.textContent = sense.d;
+    url = await pictureFor(sense);
+  } else {
+    guideDef.textContent = "Looking up a meaning…";
+    const wiki = await wikiFor(d.id);
+    if (guideWord !== d.id) return;              // they clicked another word meanwhile
+    guideDef.textContent = wiki
+      ? wiki.d + " (from Wikipedia)"
+      : "We don't have a meaning for this word here.";
+    url = wiki?.img;
+  }
   if (guideWord === d.id && url) {
     guideImg.src = url;
     guideImg.alt = "Picture of " + d.id;

@@ -1,7 +1,10 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-    getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signOut, sendPasswordResetEmail, updateProfile,
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+     getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+     GoogleAuthProvider, signInWithPopup, signOut, sendPasswordResetEmail, updateProfile,
+     EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup,
+     updatePassword, verifyBeforeUpdateEmail, deleteUser,
+ } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
     getFirestore, collection, addDoc, getDocs, deleteDoc, doc, query, orderBy, setDoc, getDoc,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -84,6 +87,7 @@ export function friendlyError(err) {
         "auth/too-many-requests": "Too many attempts. Please try again in a few minutes.",
         "auth/network-request-failed": "Can't connect. Please check your internet connection.",
         "auth/unauthorized-domain": "This website isn't allowed to sign in yet.",
+        "auth/requires-recent-login": "Please type your password again to make this change.",
     }
     return message [err && err.code] || "Something went wrong. Please try again.";
 }
@@ -188,4 +192,76 @@ export function setHelping(helperUid, person) {
 }
 export function clearHelping() {
   localStorage.removeItem(HELPING_KEY);
+}
+
+export function usesPassword(user) {
+  return user.providerData.some(p => p.providerId === "password");
+}
+
+// Firebase asks people to confirm who they are before big changes
+async function confirmIdentity(user, password) {
+  if (usesPassword(user)) {
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+  } else {
+    await reauthenticateWithPopup(user, new GoogleAuthProvider());
+  }
+}
+
+// new name: updates the account, the profile, the helper code, and what helpers' people see
+export async function changeName(name) {
+  const user = await currentUser();
+  await updateProfile(user, { displayName: name });
+  await setDoc(doc(db, "users", user.uid), { name }, { merge: true });
+  const profile = await getProfile(user.uid);
+  if (profile?.code) await setDoc(doc(db, "codes", profile.code), { uid: user.uid, name });
+  // if this account helps people, update the name they see in "My helpers"
+  const helping = await getDocs(collection(db, "users", user.uid, "helping"));
+  for (const d of helping.docs) {
+    await setDoc(doc(db, "users", d.id, "helpers", user.uid), { name }, { merge: true });
+  }
+}
+
+// "user" or "helper"
+export async function changeRole(role) {
+  const user = await currentUser();
+  await setDoc(doc(db, "users", user.uid), { role }, { merge: true });
+}
+
+export async function changePassword(currentPassword, newPassword) {
+  const user = await currentUser();
+  await confirmIdentity(user, currentPassword);
+  await updatePassword(user, newPassword);
+}
+
+// sends a link to the new address; the email only changes once they click it
+export async function changeEmail(newEmail, currentPassword) {
+  const user = await currentUser();
+  await confirmIdentity(user, currentPassword);
+  await verifyBeforeUpdateEmail(user, newEmail);
+}
+
+// deletes the account and everything saved with it: maps, helper links, and code
+export async function deleteAccount(currentPassword) {
+  const user = await currentUser();
+  await confirmIdentity(user, currentPassword);
+  const uid = user.uid;
+  const profile = await getProfile(uid);
+
+  const maps = await getDocs(collection(db, "users", uid, "maps"));
+  for (const d of maps.docs) await deleteDoc(d.ref);
+
+  const helpers = await getDocs(collection(db, "users", uid, "helpers"));
+  for (const d of helpers.docs) await deleteDoc(d.ref);
+
+  // if this account helps people, take it off their helper lists too
+  const helping = await getDocs(collection(db, "users", uid, "helping"));
+  for (const d of helping.docs) {
+    await deleteDoc(doc(db, "users", d.id, "helpers", uid));
+    await deleteDoc(d.ref);
+  }
+
+  if (profile?.code) await deleteDoc(doc(db, "codes", profile.code));
+  await deleteDoc(doc(db, "users", uid));
+  clearHelping();
+  await deleteUser(user);
 }

@@ -36,6 +36,13 @@ watchUser(async user => {
             bar.append(tag);
         }
 
+        if (!location.pathname.endsWith("account.html")) {
+            const acct = document.createElement("a");
+            acct.href = "account.html";
+            acct.textContent = "Account";
+            bar.append(acct);
+        }
+
         const out = document.createElement("button");
         out.className = "button";
         out.textContent = "Sign out";
@@ -44,7 +51,8 @@ watchUser(async user => {
     } else {
         const link = document.createElement("a");
         link.href = "signin.html";
-        link.textContent = "Sign in to save your maps";
+        link.textContent = "Sign In to Save";
+        link.className = "button";
         bar.append(link);
     }
 });

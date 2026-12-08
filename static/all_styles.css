@@ -215,7 +215,7 @@ label {
 }
 
 .footer {
-  background: var(--ink);
+  background: #150227;
   color: #ffffff;
   margin-top: 64px;
 }
@@ -254,23 +254,25 @@ label {
   .card {padding: 24px;}
 }
 
-
 #account-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
 }
+
 #account-bar a:not(.button) {
     color: var(--ink);
     font-weight: var(--weight-medium);
     text-decoration: none;
 }
+
 #account-bar .button {
-    min-height: 44px;
-    padding: 8px 18px;
-    font-size: 1.05rem;
+  min-height: 44px;
+  padding: 8px 18px;
+  font-size: 1.05rem;
 }
+
 .helping-tag {
     background: var(--tint-yellow);
     border: 2px solid var(--ink);
@@ -278,6 +280,7 @@ label {
     padding: 6px 14px;
     font-weight: var(--weight-medium);
 }
+
 .helping-tag .link-button {
     background: none;
     border: none;
@@ -287,8 +290,12 @@ label {
     text-decoration: underline;
     cursor: pointer;
 }
-/* the page you're on, in the nav */
+
 .nav-links a[aria-current="page"] {
     text-decoration: underline;
     text-underline-offset: 6px;
+}
+
+.nav-links a.button-primary {
+  color: #ffffff;
 }
