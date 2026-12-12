@@ -361,14 +361,24 @@
         align-self: auto;
         text-align: center;
     }
-
     #legend {
         flex-direction: row;
         flex-wrap: wrap;
         justify-content: center;
     }
-
     .map-area::after {
         display: none;
+    }
+    .map-area {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0 12px;
+    }
+    .map-column {
+        width: 100%;
+    }
+    #wordcloud {
+        height: 70vh;
+        min-height: 360px;
     }
 }
