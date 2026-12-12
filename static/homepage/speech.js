@@ -1,3 +1,5 @@
+// LM
+
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const micBtn = document.getElementById("mic-btn");
 const speechBox = document.getElementById("speech-box");

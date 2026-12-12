@@ -1,4 +1,4 @@
-// "People I help" (for helpers): link with a code, open or make maps for each person
+// LM
 import { watchUser, linkWithCode, listHelping, stopHelping, setHelping } from "../firebase/firebase.js";
 
 const signedOut = document.getElementById("signed-out");

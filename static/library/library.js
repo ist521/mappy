@@ -1,6 +1,4 @@
-// "My maps": your saved maps, or (for a helper) the maps of someone you help
-// library.html                 -> your own maps
-// library.html?user=ID&name=X  -> X's maps (opened from "People I help")
+// LM
 import { watchUser, loadMaps, deleteMap, setHelping } from "../firebase/firebase.js";
 
 const params = new URLSearchParams(location.search);

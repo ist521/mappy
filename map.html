@@ -1,3 +1,5 @@
+<!--LM-->
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,7 +11,7 @@
     <link rel="icon" href="static/logo.png" type="image/png">
 
     <link rel="stylesheet" href="static/all_styles.css">
-    <link rel="stylesheet" href="static/generatedwordcloud/map.css">
+    <link rel="stylesheet" href="static/map/map.css">
 </head>
 <body>
     <header class="site-header">
@@ -18,14 +20,14 @@
             <a href="index.html" class="logo">
                 <img src="static/logo.png" alt="Mappy Logo" height="48" width="48">
             </a>
-                <button id="prev-btn" class="button" hidden>&larr; previous map</button>
-                <a href="library.html" class="library button"><img src="static/library.png" alt="My Maps" width="20" height="20">my maps</a>
-                <a href="homepage.html" class="new-map button">+ make new map</a>
+                <button id="prev-button" class="button" hidden>&larr; Previous map</button>
+                <a href="library.html" class="library button"><img src="static/library.png" alt="My Maps" width="20" height="20">My maps</a>
+                <a href="homepage.html" class="new-map button">+ Make new map</a>
         </div>
             <div class="nav-links" id="toolbar">
                 <div id="download-share">
-                    <button id="download-btn" class="button">download map<img src="static/download.png" alt="Download" width="20" height="20"></button>
-                    <button id="share-btn" class="button">share map<img src="static/share.png" alt="Share" width="20" height="20"></button>
+                    <button id="download-button" class="button">Download map<img src="static/download.png" alt="Download" width="20" height="20"></button>
+                    <button id="share-button" class="button">Share map<img src="static/share.png" alt="Share" width="20" height="20"></button>
                 </div>
                 <div id="toast" hidden></div>
             </div>
@@ -44,7 +46,7 @@
         </div>
         <div class="map-area">
             <div class="legend-box">
-                <h3 class="legend-title">what the colors mean</h3>
+                <h3 class="legend-title">What the colors mean</h3>
                 <ul id="legend" aria-label="What the colors mean"></ul>
             </div>
             <div class="map-column">
@@ -52,46 +54,40 @@
                 <svg id="wordcloud"></svg>
             </div>
         </div>
-
         <div id="more-less">
-            <button id="less-btn" class="button">- see fewer words</button>
-            <button id="more-btn" class="button">+ see more words</button>
+            <button id="less-button" class="button">- See fewer words</button>
+            <button id="more-button" class="button">+ See more words</button>
         </div>
         <div id="status" hidden></div>
         <div id="suggest" hidden></div>
-
-
         <aside id="panel" hidden>
-    <button id="panel-close" type="button" aria-label="Close">&times;</button>
-    <img id="picture" alt="" hidden referrerpolicy="no-referrer">
-    <h2 id="word"></h2>
-    <p id="def"></p>
-    <div id="def-buttons">
-        <button id="normal" class="button"><img src="static/hear.png" alt="Hear it" width="20" height="20">hear it</button>
-        <button id="slowed" class="button"><img src="static/hear.png" alt="Slower" width="20" height="20">slower</button>
-    </div>
-
-    <div id="category-row">
-        <p class="panel-label">change color group:</p>
-        <div id="category-buttons"></div>
-    </div>
-
-    <form id="add-form">
-        <label for="add-input">add a word:</label>
-        <div class="add-row">
-            <input id="add-input" type="text" autocomplete="off" required>
-            <button type="submit" class="button">add</button>
-        </div>
-    </form>
-    <div class="panel-actions">
-        <button id="recenter-btn" class="button">+ new map</button>
-        <button id="delete-btn" class="button remove">- remove</button>
-    </div>
-</aside>
+            <button id="panel-close" type="button" aria-label="Close">&times;</button>
+            <img id="picture" alt="Image" referrerpolicy="no-referrer">
+            <h2 id="word"></h2>
+            <p id="def"></p>
+            <div id="def-buttons">
+                <button id="normal" class="button"><img src="static/hear.png" alt="Listen" width="20" height="20">hear it</button>
+                <button id="slowed" class="button"><img src="static/hear.png" alt="Listen" width="20" height="20">slower</button>
+            </div>
+            <div id="category-row">
+                <p class="panel-label">change color group:</p>
+                <div id="category-buttons"></div>
+            </div>
+            <form id="add-form">
+                <label for="add-input">add a word:</label>
+                <div class="add-row">
+                    <input type="text" id="add-input" name="word" required>
+                    <button type="submit" class="button button-primary">add</button>
+                </div>
+            </form>
+            <div class="panel-actions">
+                <button id="newmap-button" class="button">+ new map</button>
+                <button id="remove-button" class="button">- remove word</button>
+            </div>
+        </aside>
     </main>
-
     <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
-    <script type="module" src="static/generatedwordcloud/map.js"></script>
+    <script type="module" src="static/map/map.js"></script>
     <footer class="footer">
         <div class="footer-content">
             <p>Pictograms: Sergio Palao, ARASAAC (arasaac.org), Government of Aragon, CC BY-NC-SA. Photos: Wikimedia Commons.</p>

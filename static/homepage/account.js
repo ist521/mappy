@@ -1,12 +1,13 @@
-// header account area: links that depend on the role, plus Sign out (or a Sign in link)
-import { watchUser, signOutUser, getProfile, getHelping, clearHelping } from "../firebase/firebase.js";
+// LM
+
+import {watchUser, signOutUser, getProfile, getHelping, clearHelping} from "../firebase/firebase.js";
 
 const bar = document.getElementById("account-bar");
 
 watchUser(async user => {
     bar.innerHTML = "";
     if (user) {
-        // users get "My maps" and "My helpers"; helpers get "People I help"
+        // decides what appears on nav bar on landing page -- users get "My maps" and "My helpers"; helpers get "People I help"
         let profile = null;
         try { profile = await getProfile(user.uid); } catch (err) { console.error(err); }
 
@@ -14,14 +15,14 @@ watchUser(async user => {
             ? [["people.html", "People I help"]]
             : [["library.html", "My maps"], ["helpers.html", "My helpers"]];
         links.forEach(([href, text]) => {
-            if (location.pathname.endsWith(href)) return;   // skip the page you're on
+            if (location.pathname.endsWith(href)) return;   // skip page you're on
             const a = document.createElement("a");
             a.href = href;
             a.textContent = text;
             bar.append(a);
         });
 
-        // a helper making maps for someone sees who, with a way to stop
+        // helper can make map for user
         const helping = getHelping();
         if (helping && helping.helper === user.uid) {
             const tag = document.createElement("span");
@@ -51,7 +52,7 @@ watchUser(async user => {
     } else {
         const link = document.createElement("a");
         link.href = "signin.html";
-        link.textContent = "Sign In to Save";
+        link.textContent = "Sign in to save";
         link.className = "button";
         bar.append(link);
     }

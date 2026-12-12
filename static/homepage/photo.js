@@ -1,3 +1,5 @@
+// LM
+
 const PHOTO_MODEL = "Xenova/clip-vit-base-patch32";
 const CHOICES = 5;
 

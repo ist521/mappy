@@ -1,298 +1,291 @@
-// Mappy (combined version): scores words with two models in the visitor's
-// browser, so the site can be hosted on GitHub Pages.
-//   GloVe  -> everyday associations (leash, kennel, hungry)
-//   MiniLM -> "kinds of" words (poodle, terrier) and phrases
-import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3";
-import { saveMap } from "../firebase/firebase.js";
+// LM
+
+import {pipeline} from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3";
+import {saveMap} from "../firebase/firebase.js"
 
 const d3 = window.d3;
 
-
-// ---------- settings ----------
 const NUM_WORDS = 16;
-const GLOVE_WEIGHT = 0.5;     // how much GloVe counts (0–1); MiniLM gets the rest
-                              // higher = more associations, lower = more "kinds of"
-const MIN_SIM = 0.30;         // a word must be at least this similar to appear
-const MAX_SIM = 0.99;         // only blocks exact duplicates (plurals are already removed)
-const LINK_SIM = 1.1;         // above 1 = lines only go to the center word
-const CLUSTER_DIST = 0.55;    // lower = smaller, tighter color groups
-const HUB_WEIGHT = 1.0;       // higher = generic words ("thing", "know") pushed out more
-const ANTONYM_MARGIN = 0.1;   // drop words that are this much closer to an opposite than to the input
-const SPREAD = 0.7;           // raise to spread words out, lower to pull them in
-const CENTER_FONT = 36;
+const GLOVE_WEIGHT = 0.5;
+const MIN_SIM = 0.3;
+const MAX_SIM = 0.99;
+const LINK_SIM = 1.1;
+const CLUSTER_DIST = 0.55;
+const HUB_WEIGHT = 1.0;
+const ANTONYM_MARGIN = 0.1;
+const SPREAD = 0.7;
+const CENTER_FRONT = 36;
 const WORD_FONT = 24;
-const MINILM_MODEL = "Xenova/all-MiniLM-L6-v2";   // must match MINILM_MODEL in export_vocab.py
-const STEP = 2;          // how many words each button adds or removes
+const MINILM_MODEL = "Xenova/all-MiniLM-L6-v2";
+const STEP = 2;
 const MAX_WORDS = 30;
-const R_MIN = 0.28;   // most related word: this far from the center (share of the space)
-const R_MAX = 1.0;   // least related word
+const R_MIN = 0.28;
+const R_MAX = 0.1;
 
 const statusEl = document.getElementById("status");
-function setStatus(msg) {
-  statusEl.textContent = msg;
-  statusEl.hidden = !msg;
+function setStatus(message) {
+    statusEl.textContent = message;
+    statusEl.hidden = !message;
 }
 
-// ---------- word data ----------
 let WORDS, INDEX, ANTONYMS, POOL, HUB, HUBM;
-let VECS, DIM, QSCALE;        // GloVe, every typeable word
-let MVECS, MDIM, MSCALE;      // MiniLM, map words only
+let VECS, DIM, QSCALE;
 let extractor;
-const nodeVecs = new Map();   // word -> { g, m } for words currently on the map
-let numWords = NUM_WORDS;   // changes when "see more" / "see less" is clicked
+const nodeVecs = new Map();
+let numWords = NUM_WORDS;
 let currentWord = null;
 let currentForce = false;
 
 async function init() {
-  setStatus("Loading words… (the first visit can take a minute)");
-  const [ext, meta, words, buf, pool, mbuf, antonyms, sensesData] = await Promise.all([
-  pipeline("feature-extraction", MINILM_MODEL),   // -> ext
-  fetch("data/meta.json").then(r => r.json()),     // -> meta
-  fetch("data/words.json").then(r => r.json()),    // -> words
-  fetch("data/vectors.bin").then(r => r.arrayBuffer()),     // -> buf
-  fetch("data/pool.json").then(r => r.json()),     // -> pool
-  fetch("data/pool_minilm.bin").then(r => r.arrayBuffer()), // -> mbuf
-  fetch("data/antonyms.json").then(r => r.json()), // -> antonyms
-  fetch("data/senses.json").then(r => r.json()),   // -> sensesData (must be LAST)
-]);
-  extractor = ext;
-  DIM = meta.dim;   QSCALE = meta.scale;  VECS = new Int8Array(buf);
-  MDIM = meta.mdim; MSCALE = meta.mscale; MVECS = new Int8Array(mbuf);
-  WORDS = words;
-  INDEX = new Map(words.map((w, i) => [w, i]));
-  POOL = pool.index;
-  HUB = pool.hub;
-  HUBM = pool.hubm;
-  ANTONYMS = antonyms;
-  senses = sensesData;
+    setStatus("Loading words... (the first visit can take a minute)");
+    const [ext, meta, words, buf, pool, mbfu, antonyms, sensesData] = await Promise.all([
+        pipeline("feature-extraction", MINILM_MODEL),
+        fetch("data/meta.json").then(r => r.json()),
+        fetch("data/words.json").then(r => r.json()),
+        fetch("data/vectors.bin").then(r => r.arrayBuffer()),
+        fetch("data/pool.json").then(r => r.json()),
+        fetch("data/pool_minilm.bin").then(r => r.arrayBuffer()),
+        fetch("data/antonyms.json").then(r => r.json()),
+        fetch("data/senses.json").then(r => r.json()),
+    ]);
+    extractor = ext;
+    DIM = meta.dim;
+    QSCALE = meta.scale;
+    VECS = new Int8Array(buf);
+    MDIM = meta.mdim;
+    MSCALE = meta.mscale;
+    MVECS = new Int8Array(mbuf);
+    WORDS = words;
+    INDEX = new Map(words.map((w, i) => [w, i]));
+    POOL = pool.index;
+    HUB = pool.hub;
+    HUBM = pool.hubm;
+    ANTONYMS = antonyms;
+    senses = sensesData;
 }
 
 function unpack(arr, i, dim, scale) {
-  const v = new Float32Array(dim);
-  const off = i * dim;
-  for (let k = 0; k < dim; k++) v[k] = arr[off + k] / scale;
-  return v;
+    const v = new Float32Array(dim);
+    const off = i * dim;
+    for (let k = 0; k < dim; k++) v[k] = arr[off + k] / scale;
+    return v;
 }
-const gloveOf = i => unpack(VECS, i, DIM, QSCALE);       // i = word number
-const minilmOf = p => unpack(MVECS, p, MDIM, MSCALE);    // p = position in POOL
+
+const gloveOf = i => unpack(VECS, i, DIM, QSCALE); 
+const minilmOf = p => unpack(MVECS, p, MDIM, MSCALE);
 
 function dot(a, b) {
-  let s = 0;
-  for (let k = 0; k < a.length; k++) s += a[k] * b[k];
-  return s;
+    let s = 0;
+    for (let k = 0; k < a.length; k++) s += a[k] * b[k];
+    return s;
 }
 
 function normalize(v) {
-  const n = Math.sqrt(dot(v, v)) || 1;
-  return v.map(x => x / n);
+    const n = Math.sqrt(dot(v, v)) || 1;
+    return v.map(x => x / n);
 }
 
-// combined similarity of two items ({ g, m }); uses MiniLM alone if GloVe doesn't know a word
 function simBetween(a, b) {
-  const m = dot(a.m, b.m);
-  if (!a.g || !b.g) return m;
-  return GLOVE_WEIGHT * dot(a.g, b.g) + (1 - GLOVE_WEIGHT) * m;
+    const m = dot(a.m, b.m);
+    if (!a.g || !b.g) return m;
+    return GLOVE_WEIGHT * dot(a.g, b.g) + (1 - GLOVE_WEIGHT) * m;
 }
 
-// Vectors for a word or short phrase.
-// g = GloVe (phrases average their words), or null if GloVe doesn't know a word
-// m = MiniLM (always works, even for typos and rare words)
 async function vectorsFor(text) {
-  const tokens = text.toLowerCase().split(/[^a-z]+/).filter(Boolean);
-  const unknown = tokens.filter(t => !INDEX.has(t));
-  let g = null;
-  if (tokens.length && !unknown.length) {
-    const sum = new Float32Array(DIM);
-    tokens.forEach(t => gloveOf(INDEX.get(t)).forEach((x, k) => { sum[k] += x; }));
-    g = normalize(sum);
-  }
-  const out = await extractor(text, { pooling: "mean", normalize: true });
-  return { g, m: Float32Array.from(out.data), tokens, unknown };
-}
-
-// ---------- "did you mean" ----------
-// edit distance that counts swapped letters ("dgo" -> "dog") as one mistake
-function editDistance(a, b, max) {
-  if (Math.abs(a.length - b.length) > max) return max + 1;
-  const d = [];
-  for (let i = 0; i <= a.length; i++) d.push([i]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++) {
-    let rowMin = Infinity;
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
-        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
-      }
-      rowMin = Math.min(rowMin, d[i][j]);
+    const tokens = text.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+    const unknown = tokens.filter(t => !INDEX.has(t));
+    let g = null;
+    if (tokens.length && !unknown.length) {
+        const sum = new Float32Array(DIM);
+        tokens.forEach(t => gloveOf(INDEX.get(t)).forEach((x, k) => { sum[k] += x; }));
+        g = normalize(sum);
     }
-    if (rowMin > max) return max + 1;
-  }
-  return d[a.length][b.length];
+    const out = await extractor(text, { pooling: "mean", normalize: true});
+    return { g, m: Float32Array.from(out.data), tokens, unknown };
 }
 
-const letters = w => w.split("").sort().join("");
+function editDistance(a, b, max) {
+    if (Math.abs(a.length - b.length) > Math.max(a.length, b.length) > max) return max + 1;
+    const d = [];
+    for (let i = 0; i <= a.length; i++) d.push([i]);
+    for (let j = 0; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+        let rowMin = Infinity;
+        for (let j = 1; j <= b.length; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            d[i][j] = Math.min(
+                d[i - 1][j] + 1,
+                d[i][j - 1] + 1,
+                d[i - 1][j - 1] + cost
+            );
+            if (i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) {
+                d[i][j] = Math.min(d[i][j], d[i-2][j-2] + cost);
+            }
+            rowMin = Math.min(rowMin, d[i][j]);
+        }
+        if (rowMin > max) return max + 1;
+    }
+    return d[a.length][b.length];
+}
+
+const letter = w => w.split("").sort().join("");
 
 function suggestionsFor(word, count = 5) {
-  const max = word.length <= 4 ? 1 : 2;
-  const wordLetters = letters(word);
-  const found = [];
-  for (let i = 0; i < WORDS.length; i++) {      // WORDS is ordered most-common first
-    const dist = editDistance(word, WORDS[i], max);
-    if (dist <= max) found.push({ w: WORDS[i], dist, len: Math.abs(WORDS[i].length - word.length),
-                                swap: letters(WORDS[i]) === wordLetters ? 0 : 1, i });
-  }
-  // fewest mistakes first, then swapped letters ("dgo" -> "dog"), then same length, then most common
-  found.sort((a, b) => a.dist - b.dist || a.swap - b.swap || a.len - b.len || a.i - b.i);
-  return found.slice(0, count).map(f => f.w);
+    const max = word.length <= 4 ? 1 : 2;
+    const wordLetters = letter(word);
+    const found = [];
+    for (let i = 0; i < WORDS.length; i++) {
+        const dist = editDistance(word, WORDS[i], max);
+        if (dist <= max) found.push({ word: WORDS[i], dist, len: Math.abs(WORDS[i].length - word.length),
+            swap: letter(WORDS[i]) === wordLetters ? 0 : 1, i });
+        }
+    found.sort((a, b) => a.dist - b.dist || a.len - b.len || a.swap - b.swap || a.i - b.i);
+    return found.slice(0, count).map(f => f.word);  
 }
 
 const suggestBox = document.getElementById("suggest");
-function showSuggestions(badWord, onPick, onAnyway) {
-  const options = suggestionsFor(badWord);
-  suggestBox.innerHTML = "";
-  const msg = document.createElement("p");
-  msg.textContent = options.length
-    ? `We don't know "${badWord}". Did you mean:`
-    : `We don't know "${badWord}". Try another word.`;
-  suggestBox.appendChild(msg);
-  options.forEach(w => {
-    const btn = document.createElement("button");
-    btn.textContent = w;
-    btn.onclick = () => { suggestBox.hidden = true; onPick(w); };
-    suggestBox.appendChild(btn);
-  });
-  if (onAnyway) {
-    const anyway = document.createElement("button");
-    anyway.textContent = `use "${badWord}" anyway`;
-    anyway.onclick = () => { suggestBox.hidden = true; onAnyway(); };
-    suggestBox.appendChild(anyway);
-  }
-  const close = document.createElement("button");
-  close.textContent = "✕";
-  close.className = "close";
-  close.onclick = () => { suggestBox.hidden = true; };
-  suggestBox.appendChild(close);
-  suggestBox.hidden = false;
-}
-
-// ---------- finding related words ----------
-// true if a is a plural of b (dogs/dog, boxes/box, puppies/puppy)
-function isPlural(a, b) {
-  return a === b + "s" || a === b + "es" ||
-         (b.endsWith("y") && a === b.slice(0, -1) + "ies");
-}
-function sameWord(a, b) {
-  return a === b || isPlural(a, b) || isPlural(b, a);
-}
-
-// average-linkage clustering on combined similarity
-function cluster(items, threshold) {
-  let clusters = items.map((_, i) => [i]);
-  const dist = (a, b) => 1 - simBetween(items[a], items[b]);
-  while (clusters.length > 1) {
-    let best = Infinity, bi = -1, bj = -1;
-    for (let i = 0; i < clusters.length; i++) {
-      for (let j = i + 1; j < clusters.length; j++) {
-        let total = 0;
-        for (const a of clusters[i]) for (const b of clusters[j]) total += dist(a, b);
-        const avg = total / (clusters[i].length * clusters[j].length);
-        if (avg < best) { best = avg; bi = i; bj = j; }
-      }
+function showSuggestions(badWord, onPick, onAnyways) {
+    const options = suggestionsFor(badWord);
+    suggestBox.innerHTML = "";
+    const message = document.createElement("p");
+    message.textContent = options.length 
+        ? `We don't know "${badWord}". Did you mean:`
+        : `Wed don't know "${badWord}". Try another word.`;
+    suggestBox.appendChild(message);
+    options.forEach(w => {
+        const button = document.createElement("button");
+        button.textContent = w;
+        button.onclick = () => { suggestBox.hidden = true; onPick(w); };
+        suggestBox.appendChild(button);
+    });
+    if (onAnyways) {
+        const anywaysButton = document.createElement("button");
+        anywaysButton.textContent = `use "${badWord}" anyway`;
+        anywaysButton.onclick = () => { suggestBox.hidden = true; onAnyways(); };
+        suggestBox.appendChild(anywaysButton);
     }
-    if (best >= threshold) break;
-    clusters[bi] = clusters[bi].concat(clusters[bj]);
-    clusters.splice(bj, 1);
-  }
-  const labels = new Array(items.length);
-  clusters.forEach((members, c) => members.forEach(m => { labels[m] = c; }));
-  return labels;
+    const close = document.createElement("button");
+    close.textContent = "x"
+    close.className = "close";
+    close.onclick = () => { suggestBox.hidden = true; };
+    suggestBox.appendChild(close);
+    suggestBox.hidden = false;
+}
+
+function isPlural(a, b) {
+    return a === b + "s" || a === b + "es" ||
+        (b.endsWith("y") && a === b.slice(0, -1) + "ies");
+}
+
+function sameWord(a, b) {
+    return a === b || isPlural(a, b) || isPlural(b, a);
+}
+
+function cluster(items, threshold) {
+    let clusters = items.map((_, i) => [i]);
+    const dist = (a, b) => 1 - simBetween(items[a], items[b]);
+    while (clusters.length > 1) {
+        let best = Infinity, bi = -1, bj = -1;
+        for (let i = 0; i < clusters.length; i++) {
+            for (let j = i + 1; j < clusters.length; j++) {
+                let total = 0;
+                for (const a of clusters[i]) {
+                    for (const b of clusters[j]) {
+                        total += dist(a, b);
+                    }
+                }
+                const avgDist = total / (clusters[i].length * clusters[j].length);
+                if (avgDist < best) {
+                    best = avgDist;
+                    bi = i;
+                    bj = j;
+                }
+        }
+    }
+        if (best > threshold) break;
+        clusters[bi] = clusters[bi].concat(clusters[bj]);
+        clusters.splice(bj, 1);
+    }
+    const labels = new Array(items.length);
+    clusters.forEach((members, c) => members.forEach(m => {
+            labels[m] = c; }));
+    return labels;
 }
 
 function buildGraph(word, item) {
-  const { g, m, tokens } = item;
-  const W = g ? GLOVE_WEIGHT : 0;   // no GloVe vector -> MiniLM only
+    const { g, m, tokens} = item;
+    const W = g ? GLOVE_WEIGHT : 0;
 
-  // opposites of the input (and of each word in a phrase)
-  const opposites = new Set(tokens.flatMap(t => ANTONYMS[t] || []));
-  const oppVecs = g ? [...opposites].filter(a => INDEX.has(a)).map(a => gloveOf(INDEX.get(a))) : [];
+    const opposites = new Set(tokens.flatMap(t => ANTONYMS[t] || []));
+    const oppVecs = g ? [...opposites].filter(a => INDEX.has(a)).map(a => gloveOf(INDEX.get(a))) : [];
 
-  // rank every map word: combined similarity, minus a penalty for generic words
-  const cand = POOL.map((wi, p) => {
-    let accM = 0;
-    const offM = p * MDIM;
-    for (let k = 0; k < MDIM; k++) accM += MVECS[offM + k] * m[k];
-    const simM = accM / MSCALE;
-    let simG = 0;
-    if (g) {
-      let accG = 0;
-      const offG = wi * DIM;
-      for (let k = 0; k < DIM; k++) accG += VECS[offG + k] * g[k];
-      simG = accG / QSCALE;
+    const cand = POOL.map((wi, p) => {
+        let accM = 0;
+        const offM = p * MDIM;
+        for (let k = 0; k < MDIM; k++) accM += m[offM + k];
+        const simM = accM / MSCALE;
+        let simG = 0;
+        if (g) {
+            let accG = 0;
+            const offG = wi * DIM;
+            for (let k = 0; k < DIM; k++) accG += VECS[offG + k] * g[k];
+            simG = accG / GSCALE;
+        }
+        const sim = W * simG + (1 - W) * simM;
+        const hub = W * HUB[p] + (1 - W) * HUBM[p];
+        return { wi, p , sim, simG, rank: 2 * sim - HUB_WEIGHT * hub}
+    })
+    cand.sort((a, b) => b.rank - a.rank);
+
+    const chosen = [];
+    for (const c of cand) {
+        const w = WORDS[c.wi];
+        if (c.sim < MIN_SIM || c.sim > MAX_SIM) continue;
+        if (tokens.some(t => sameWord(w, t)) || sameWord(w, word)) continue;
+        if (chosen.some(x => sameWord(WORDS[x.wi], w))) continue;
+        if (opposites.has(w)) continue;
+        if (oppVecs.length) {
+        const v = gloveOf(c.wi);
+            if (oppVecs.some(a => dot(v, a) > c.simG + ANTONYM_MARGIN)) continue;
+        }
+        chosen.push(c);
+            if (chosen.length === numWords) break;
     }
-    const sim = W * simG + (1 - W) * simM;
-    const hub = W * HUB[p] + (1 - W) * HUBM[p];
-    return { wi, p, sim, simG, rank: 2 * sim - HUB_WEIGHT * hub };
-  });
-  cand.sort((a, b) => b.rank - a.rank);
 
-  const chosen = [];
-  for (const c of cand) {
-    const w = WORDS[c.wi];
-    if (c.sim < MIN_SIM || c.sim > MAX_SIM) continue;
-    if (tokens.some(t => sameWord(w, t)) || sameWord(w, word)) continue;
-    if (chosen.some(x => sameWord(WORDS[x.wi], w))) continue;
-    if (opposites.has(w)) continue;
-    if (oppVecs.length) {
-      const v = gloveOf(c.wi);
-      if (oppVecs.some(a => dot(v, a) > c.simG + ANTONYM_MARGIN)) continue;
-    }
-    chosen.push(c);
-      if (chosen.length === numWords) break;
-  }
+    const words = [word, ...chosen.map(c => WORDS[c.wi])];
+    const items = [{ g, m}, ...chosen.map(c => ({ g: gloveOf(c.wi), m: minilmOf(c.p) }))];
+    nodeVecs.clear();
+    words.forEach((w, k) => nodeVecs.set(w, items[k]));
 
-  const words = [word, ...chosen.map(c => WORDS[c.wi])];
-  const items = [{ g, m }, ...chosen.map(c => ({ g: gloveOf(c.wi), m: minilmOf(c.p) }))];
-  nodeVecs.clear();
-  words.forEach((w, k) => nodeVecs.set(w, items[k]));
+    const clusters = cluster(items.slice(1), CLUSTER_DIST);
 
-  // which words belong together (fruit vs. computers), so they're placed side by side
-  const clusters = cluster(items.slice(1), CLUSTER_DIST);
-
-  const nodes = [{ id: word, center: true, group: -1, sim: 1 }];
-  chosen.forEach((c, k) => {
-    nodes.push({
-      id: WORDS[c.wi],
-      center: false,
-      group: sfaCategory(word, WORDS[c.wi]),
-      sim: c.sim,
-      group: sfaCategory(word, WORDS[c.wi]),
-      cluster: clusters[k],
+    const nodes = [{ id: word, center: true, group: -1, sim: 1}];
+    chosen.forEach((c, k) => {
+        nodes.push({ id: WORDS[c.wi], center: false, group: sfaCateory(word, WORDS[c.wi]), sim: c.sim, cluster: clusters[k],
+         });
     });
-  });
 
-  const links = [];
-  for (let i = 0; i < words.length; i++) {
-    for (let j = i + 1; j < words.length; j++) {
-      const sim = i === 0 ? nodes[j].sim : simBetween(items[i], items[j]);
-      if (i === 0 || sim >= LINK_SIM) links.push({ source: words[i], target: words[j], sim });
+    const links = [];
+    for (let i = 0; i < words.length; i++) {
+        for (let j = i + 1; j < words.length; j++) {
+            const sim = i === 0 ? nodes[j].sim : simBetween(items[i], items[j]);
+            if (i === 0 || sim >= LINK_SIM) links.push({ source: words[i], target: words[j], sim});
+        }
     }
-  }
-  return { nodes, links };
+    return { nodes, links };
 }
 
-// ---------- drawing ----------
-// the map fills the #wordcloud box (sized in map.css), not the whole window
 const mapBox = document.getElementById("wordcloud").getBoundingClientRect();
 const width = mapBox.width || window.innerWidth;
 const height = mapBox.height || window.innerHeight;
-const SCALE = Math.min(width, height) * SPREAD;   // pixels per 1.0 of distance (fits the screen)
+const SCALE = Math.min(width, height) * SPREAD;
 
-const svg = d3.select("#wordcloud").attr("width", width).attr("height", height)
-  .attr("viewBox", `0 0 ${width} ${height}`)
-  .attr("preserveAspectRatio", "xMidYMid meet")
-  .style("font-family", "Lexend, sans-serif");
+const svg = d3.select("#wordcloud")
+    .attr("width", width)
+    .attr("height", height)
+    .attr("viewBox", `0 0 ${width} ${height}`)
+    .attr("preserveAspectRatio", "xMidYMid meet")
+    .style("font-family", "Lexend, sans-serif");
 const linkLayer = svg.append("g");
 const nodeLayer = svg.append("g");
 
@@ -300,21 +293,19 @@ let nodes = [];
 let links = [];
 let selected = null;
 
-// colors come from --g1 to --g6 in all_styles.css
 const cssColor = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 const SFA = [
-  { label: "group",            color: cssColor("--g2") },   // sky blue
-  { label: "does",             color: cssColor("--g1") },   // vermilion
-  { label: "looks like / has", color: cssColor("--g4") },   // yellow
-  { label: "where",            color: cssColor("--g3") },   // green
-  { label: "used with",        color: cssColor("--g6") },   // pink
-  { label: "goes with",        color: cssColor("--g5") },   // blue
-];
+    { label: "group", color: cssColor("--g2")},
+    { label: "does", color: cssColor("--g1")},
+    { label: "looks like / has", color: cssColor("--g4")},
+    { label: "where", color: cssColor("--g3")},
+    { label: "used with", color: cssColor("--g6")},
+    { label: "goes with", color: cssColor("--g5")}
+]
 
 const GOES_WITH = 5;
 
-// patterns in a meaning's WordNet info that point to a category
 const PLACE = /\b(building|structure|area|region|room|place|location|facility|tract|land|body of water|establishment|dwelling|housing|shelter|enclosure|site)\b/;
 const PLACE_DEF = /\b(place|area|building|room|region|land) (where|for|in which|that|used)\b/;
 const USED_WITH = /\b(device|implement|tool|instrument|equipment|container|utensil|restraint|apparatus|vehicle|toy|furniture|clothing|accessory)\b/;
@@ -323,135 +314,125 @@ const BODY = /\b(body part|body covering|external body part|appendage|hair|fur|s
 const kindsOf = s => " " + ((s.h || "") + " " + (s.p || []).map(x => x[0]).join(" ")).toLowerCase() + " ";
 const parentsOf = s => (s.p || []).slice(1).map(x => x[0].toLowerCase());
 
-// which SFA category word w is for the center word (uses the meaning that fits the map)
 function sfaCategory(target, w) {
-  const s = senseFor(w);
-  if (!s || !s.p) return GOES_WITH;
-  const t = rankSenses(target)[0] || null;   // the center word always keeps its best meaning
-  const wKinds = kindsOf(s);
-  const pos = s.p[0][1].slice(-1);                 // n = noun, v = verb, a = describing word
-  // group (nouns only): a broader kind of the target (dog -> animal), a kind of it
-  // (dog -> poodle), or the same kind of thing (pencil and pen are both writing tools)
-  if (t && pos === "n") {
-    const tWords = (t.h + " " + parentsOf(t).join(" ")).toLowerCase().split(/\s+/);
-    if (tWords.includes(w) || parentsOf(t).includes(w)) return 0;
-    // same kind of thing, up to two levels up (pear and apple are "pome"; peach and apple are "fruit")
-    const tParents = parentsOf(t).slice(0, 2);
-    if (parentsOf(s).slice(0, 2).some(p => tParents.includes(p))) return 0;
-  }
-  if (pos === "n" && parentsOf(s).includes(target)) return 0;
-  if (pos === "v") return 1;
-  if (pos === "a" || BODY.test(wKinds)) return 2;
-  if (PLACE.test(wKinds) || PLACE_DEF.test(s.d)) return 3;
-  if (USED_WITH.test(wKinds)) return 4;
-  return GOES_WITH;
+    const s = senseFor(w);
+    if (!s || !s.p) return GOES_WITH;
+    const t = rankSenses(target)[0] || null;
+    const wKinds = kindsOf(s);
+    const pos = s.p[0][1].slice(-1);
+    if (t && pos === "n") {
+        const tWords = (t.h + " " + parentsOf(t).join(" ")).toLowerCase().split(/\s+/);
+        if (tWords.includes(w) || parentsOf(t).includes(w)) return 0;
+        const tParents = parentsOf(t).slice(0, 2);
+        if (parentsOf(s).slice(0, 2).some(p => tParents.includes(p))) return 0;
+    }
+    if (pos === "n" && parentsOf(s).includes(target)) return 0;
+    if (pos === "v") return 1;
+    if (pos === "a" || BODY.test(wKinds)) return 2;
+    if (PLACE.test(wKinds) || PLACE_DEF.test(s.d)) return 3;
+    if (USED_WITH.test(wKinds)) return 4;
+    return GOES_WITH;
 }
 
-// color key under the tip (built from SFA, so it always matches the chips)
 const legend = document.getElementById("legend");
 if (legend) {
-  SFA.forEach(c => {
-    const item = document.createElement("li");
-    item.textContent = c.label;
-    item.style.background = c.color;
-    legend.appendChild(item);
-  });
+    SFA.forEach(c => {
+        const item = document.createElement("li");
+        item.textContent = c.label;
+        item.style.background = c.color;
+        legend.appendChild(item);
+    });
 }
 
-// side panel: buttons to move a word to a different SFA category
 const categoryRow = document.getElementById("category-row");
 const categoryButtons = document.getElementById("category-buttons");
 SFA.forEach((c, i) => {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "category-btn";
-  btn.textContent = c.label;
-  btn.style.background = c.color;
-  btn.dataset.group = i;
-  btn.onclick = () => {
-    if (!selected || selected.center) return;
-    selected.group = i;
-    update(0);            // recolor without moving any words
-    markCategory();
-  };
-  categoryButtons.appendChild(btn);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "category-button";
+    button.textContent = c.label;
+    button.style.background = c.color;
+    button.dataset.group = i;
+    button.onclick = () => {
+        if (!selected || selected.center) return;
+        selected.group = i;
+        update(0);
+        markCategory();
+    };
+    categoryButtons.appendChild(button);
 });
 
-// outlines the button for the open word's current category
 function markCategory() {
-  categoryButtons.querySelectorAll("button").forEach(b =>
-    b.setAttribute("aria-pressed", String(!!selected && Number(b.dataset.group) === selected.group)));
+    categoryButtons.querySelectorAll("button").forEach(b =>
+        b.setAttribute("aria-pressed", String(!!selected && Number(b.dataset.group) === selected.group)));
 }
 
 function chipFill(d) {
-  if (d.center) return "#000";
-  if (d.group < 0) return "#ffffff";
-  return SFA[d.group]?.color || "#ffffff";
+    if (d.center) return "#000";
+    if (d.group < 0) return "#ffffff";
+    return SFA[d.group]?.color || "#ffffff";
 }
 
-// words are pulled toward their home spot; "collide" only nudges them apart if they overlap
 const simulation = d3.forceSimulation()
-  .force("link", d3.forceLink().id(d => d.id).strength(0))   // lines are drawn but don't pull
-  .force("x", d3.forceX(d => d.tx ?? d.x).strength(0.15))
-  .force("y", d3.forceY(d => d.ty ?? d.y).strength(0.15))
-  .force("charge", d3.forceManyBody().strength(-40))   // spreads words so they fill the space
-  .force("collide", d3.forceCollide(d => (d.w || 120) / 2 + 6))
-  .on("tick", ticked);
+    .force("link", d3.forceLink().id(d => d.id).strength(0))
+    .force("x", d3.forceX(d => d.tx ?? d.x).strength(0.15))
+    .force("y", d3.forceY(d => d.ty ?? d.y).strength(0.15))
+    .force("charge", d3.forceManyBody().strength(-40))
+    .force("collide", d3.forceCollide(d => (d.w || 120) / 2 + 6))
+    .on("tick", ticked);
 
-// drag moves a word and leaves it where you drop it
 const drag = d3.drag()
-  .on("start", (e) => { if (!e.active) simulation.alphaTarget(0.3).restart(); })
-  .on("drag",  (e, d) => { d.fx = e.x; d.fy = e.y; hideMenu(); })
-  .on("end",   (e) => { if (!e.active) simulation.alphaTarget(0); });
+    .on("start", (e) => { if (!e.active) simulation.alphaTarget(0.3).restart(); })
+    .on("drag", (e, d) => { d.fx = e.x; d.fy = e.y; hideMenu(); })
+    .on("end", (e) => { if (!e.active) simulation.alphaTarget(0); });
 
 function linkKey(d) {
-  const s = d.source.id || d.source;
-  const t = d.target.id || d.target;
-  return s + "|" + t;
+    const s = d.source.id || d.source;
+    const t = d.target.id || d.target;
+    return s + "|" + t;
 }
 
 function update(alpha = 0.3) {
-  linkLayer.selectAll("line")
-    .data(links, linkKey)
-    .join("line")
-    .attr("stroke", d => `rgba(0, 0, 0, ${0.75 - 0.5 * closeness(d.sim)})`)
-    .attr("stroke-width", d => 6 - 4.5 * closeness(d.sim));
+    linkLayer.selectAll("line")
+        .data(links, linkKey)
+        .join("line")
+        .attr("stroke", d => `rgba(0, 0, 0, ${0.75 - 0.5 * closeness(d.sim)})`)
+        .attr("stroke-width", d => 6 - 4.5 * closeness(d.sim));
 
-  const chips = nodeLayer.selectAll("g.word")
-    .data(nodes, d => d.id)
-    .join(enter => {
-      const g = enter.append("g")
-        .attr("class", "word")
-        .style("cursor", "pointer")
-        .call(drag)
-        .on("click", onWordClick);
-      g.append("rect").attr("class", "chip-shadow");
-      g.append("rect").attr("class", "chip");
-      g.append("text")
-        .attr("text-anchor", "middle")
-        .attr("dominant-baseline", "central");
-      return g;
-    });
-  chips.select("text")
-    .text(d => d.id)
-    .attr("fill", d => d.center ? "#fff" : "#000")
-    .attr("font-size", d => d.center ? CENTER_FONT : WORD_FONT)
-    .attr("font-weight", d => d.center ? 600 : 500);
-  chips.select("rect.chip")
-    .attr("fill", chipFill)
-    .attr("stroke", "#000")
-    .attr("stroke-width", 2.5);
-  chips.select("rect.chip-shadow")
-    .attr("fill", d => d.center ? "#d1386f" : "#000");
-  sizeChips();
-  markSelected();
+    const chips = nodeLayer.selectAll(".chip")
+        .data(nodes, d => d.id)
+        .join(enter => {
+            const g = enter.append("g")
+            .attr("class", "word")
+            .style("cursor", "pointer")
+            .call(drag)
+            .on("click", onWordClick);
+        g.append("rect").attr("class", "chip-shadow");
+        g.append("rect").attr("class", "chip");
+        g.append("text")
+            .attr("text-anchor", "middle")
+            .attr("dominant-baseline", "central");
+            return g;
+        });
+    chips.select("text")
+        .text(d => d.id)
+        .attr("fill", d => d.center ? "#fff" : "#000")
+        .attr("font-size", d => d.center ? CENTER_FONT : WORD_FONT)
+        .attr("font-weight", d => d.center ? 600 : 500);
+    chips.select("rect.chip")
+        .attr("fill", chipFill)
+        .attr("stroke", "#000")
+        .attr("stroke-width", 2.5);
+    chips.select("rect.chip-shadow")
+        .attr("fill", d => d.center ? "#d1386f" : "#000");
+    sizeChips();
+    markSelected();
 
-  simulation.nodes(nodes);
-  simulation.force("link").links(links);
-  simulation.alpha(alpha).restart();
+    simulation.nodes(nodes);
+    simulation.force("link").links(links);
+    simulation.alpha(alpha).restart();
 }
 
-// fits each chip's rounded box around its word (run again once Lexend finishes loading)
 function sizeChips() {
   nodeLayer.selectAll("g.word").each(function (d) {
     const box = this.querySelector("text").getBBox();
@@ -471,13 +452,11 @@ function sizeChips() {
 }
 document.fonts.addEventListener("loadingdone", sizeChips);
 
-// thick outline on the word that is open in the side panel
 function markSelected() {
   nodeLayer.selectAll("g.word").classed("selected", d => d === selected);
 }
 
 function ticked() {
-  // keep every word on screen
   nodes.forEach(d => {
     const hw = (d.w || 120) / 2;
     const hh = (d.h || 40) / 2;
@@ -491,12 +470,10 @@ function ticked() {
     .attr("transform", d => `translate(${d.x},${d.y})`);
 }
 
-// lowest and highest similarity among the words on the map
 function simRange() {
   const sims = nodes.filter(n => !n.center).map(n => n.sim);
   return sims.length ? [Math.min(...sims), Math.max(...sims)] : [0, 1];
 }
-// 0 = most related word on this map, 1 = least related
 function closeness(sim) {
   const [lo, hi] = simRange();
   return hi > lo ? (hi - sim) / (hi - lo) : 0.5;
@@ -508,11 +485,8 @@ function loadGraph(graph) {
   const center = nodes.find(n => n.center);
   center.fx = center.x = width / 2;
   center.fy = center.y = height / 2;
-  // start words in a circle around the center, at their target distance
-  // (sorted by color group, so related words sit next to each other)
   const others = nodes.filter(n => !n.center)
     .sort((a, b) => (a.cluster ?? 0) - (b.cluster ?? 0) || a.group - b.group);
-  // each word gets a home spot on an oval: closer to the center = more related
   const rx = width / 2 - 60, ry = height / 2 - 30;
   others.forEach((n, k) => {
     const angle = (2 * Math.PI * k) / others.length;
@@ -529,7 +503,6 @@ async function showWord(text, force = false) {
   setStatus(`Finding words related to "${word}"…`);
   const item = await vectorsFor(word);
   if (item.unknown.length && !force) {
-    // GloVe doesn't know it: offer spellings, or search with MiniLM alone
     setStatus("");
     const bad = item.unknown[0];
     showSuggestions(bad,

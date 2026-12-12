@@ -1,4 +1,4 @@
-// "My helpers" (for users): show my code, list my helpers, remove a helper
+// LM
 import { watchUser, ensureCode, listHelpers, removeHelper } from "../firebase/firebase.js";
 
 const signedOut = document.getElementById("signed-out");

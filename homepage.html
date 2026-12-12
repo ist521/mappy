@@ -1,10 +1,12 @@
+<!--LM-->
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mappy - Input</title>
-    <meta name="description" content="Start a word map by typing, saying a word, or choosing a photo.">
+    <meta name="description" content="Start a map by typing, saying a word, or choosing a photo.">
 
     <link rel="icon" href="static/logo.png" type="image/png">
 
@@ -26,7 +28,7 @@
         <p class="sub">Choose how you want to start.</p>
         <div class="choice-cards">
             <div class="speech" id="mic-note">
-                <button id="mic-btn" type="button" class="choice choice-say">
+                <button id="mic-button" type="button" class="choice choice-say">
                     <img src="static/mic.png" alt="Microphone" width="100" height="100">
                     <span class="choice-title">Say it</span>
                     <span class="choice-sub">Talk into the microphone</span>
@@ -37,7 +39,7 @@
                 <span class="choice-title">Type it</span>
                 <span class="choice-sub">Enter a word</span>
             </button>
-            <button id="photo-btn" type="button" class="choice choice-photo">
+            <button id="photo-button" type="button" class="choice choice-photo">
                 <img src="static/cam.png" alt="Camera" width="100" height="100">
                 <span class="choice-title">Choose a photo</span>
                 <span class="choice-sub">Upload a photo</span>
@@ -65,14 +67,14 @@
         </div>
     </main>
     <script>
-            document.getElementById('text-button').onclick = () => {
-                const form = document.getElementById('text');
-                form.hidden = false;
-                document.getElementById('textentry').focus();
-            };
+        document.getElementById('text-button').onclick = () => {
+            const form = document.getElementById('text');
+            form.hidden = false;
+            document.getElementById('textentry').focus();
+        }
     </script>
-    <script type="module" src="static/homepage/account.js"></script>
-    <script src="static/homepage/speech.js"></script>
+    <script type="module" src="static/homepage/homepage.js"></script>
+    <script type="module" src="static/homepage/speech.js"></script>
     <script type="module" src="static/homepage/photo.js"></script>
 </body>
 </html>

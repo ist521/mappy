@@ -1,3 +1,5 @@
+<!--LM-->
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -27,19 +29,16 @@
     <main class="container helpers-page">
         <h1>People I help</h1>
         <p class="page-sub">Pick a person to make or open their maps.</p>
-
         <p id="signed-out" class="card" hidden>
             <a href="signin.html">Sign in</a> to see the people you help.
         </p>
-
         <div id="people-area" hidden>
             <div id="people-list" class="people-grid"></div>
-
             <section class="card add-person">
                 <h2>Add a person</h2>
                 <p>Ask them for the code on their "My helpers" page.</p>
                 <form id="code-form">
-                    <label for="code-input">Their code</label>
+                    <label for="code-input">their code</label>
                     <div class="code-row">
                         <input id="code-input" type="text" autocomplete="off" required
                                placeholder="K7P 4QX" maxlength="8">
@@ -50,7 +49,6 @@
             </section>
         </div>
     </main>
-
     <footer class="footer">
         <div class="footer-content">
             <p class="credits">
@@ -59,8 +57,7 @@
             </p>
         </div>
     </footer>
-
     <script type="module" src="static/homepage/account.js"></script>
-    <script type="module" src="static/helpers/people.js"></script>
+    <script type="module" src="static/helpers/helpers.js"></script>
 </body>
 </html>

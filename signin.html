@@ -1,3 +1,5 @@
+<!-- LM -->  
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,12 +15,12 @@
 </head>
 <body>
     <header class="site-header">
-    <nav>
-        <a href="index.html" class="logo">
-            <img src="static/logo.png" alt="Mappy Logo" height="48" width="48">
-            Mappy
-        </a>
-    </nav>
+        <nav>
+            <a href="index.html" class="logo">
+                <img src="static/logo.png" alt="Mappy Logo" height="48" width="48">
+                Mappy
+            </a>
+        </nav>
     </header>
     <main>
         <section class="signin">
@@ -36,7 +38,7 @@
                         <span><i>A helper.</i> I help someone: family, friend, therapist</span>
                     </label>
                 </fieldset>
-                <button id="google-btn" type="button" class="button google-btn"><img src="static/google.png" alt="Google icon" width="24" height="24">Sign in with Google</button>
+                <button id="google-button" type="button" class="button google-button"><img src="static/google.png" alt="Google icon" width="24" height="24">Sign in with Google</button>
                 <p class="or">or</p>
                 <form id="signin-form">
                     <div id="name-row" hidden>
@@ -55,17 +57,17 @@
                         <input id="show-password" type="checkbox"> Show password
                     </label>
                     <p id="message" role="alert" hidden></p>
-                    <button type="submit" id="submit-btn" class="button button-primary">Sign In</button>
+                    <button type="submit" id="submit-button" class="button button-primary">Sign In</button>
                 </form>
-                <button class="forget-button" id="forgot-btn" type="button">Forgot password?</button>
-            </div>
+                <button class="forget-button" id="forgot-button" type="button">Forgot password?</button>
+            </div>  
             <div class="create">
-                <span id="switch-text">New to Mappy?</span>
+                <span id="switch-text">New to Mappy?    </span>
                 <a id="switch-link" href="signin.html?mode=create" class="button">Create an account</a>
             </div>
             <p class="skip"><a href="homepage.html">Continue without an account</a></p>
         </section>
     </main>
-    <script type="module" src="static/signin/signinOLD.js"></script>
+    <script type="module" src="static/signin/signin.js"></script>
 </body>
 </html>
