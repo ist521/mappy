@@ -299,3 +299,7 @@ label {
 .nav-links a.button-primary {
   color: #ffffff;
 }
+
+.account-bar {
+  text-decoration: underline;
+}

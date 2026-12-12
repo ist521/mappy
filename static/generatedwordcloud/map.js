@@ -14,13 +14,13 @@ const CLUSTER_DIST = 0.55;
 const HUB_WEIGHT = 1.0;
 const ANTONYM_MARGIN = 0.1;
 const SPREAD = 0.7;
-const CENTER_FRONT = 36;
+const CENTER_FONT = 36;
 const WORD_FONT = 24;
 const MINILM_MODEL = "Xenova/all-MiniLM-L6-v2";
 const STEP = 2;
 const MAX_WORDS = 30;
 const R_MIN = 0.28;
-const R_MAX = 0.1;
+const R_MAX = 1.0;
 
 const statusEl = document.getElementById("status");
 function setStatus(message) {
@@ -30,6 +30,7 @@ function setStatus(message) {
 
 let WORDS, INDEX, ANTONYMS, POOL, HUB, HUBM;
 let VECS, DIM, QSCALE;
+let MVECS, MDIM, MSCALE;
 let extractor;
 const nodeVecs = new Map();
 let numWords = NUM_WORDS;
@@ -38,7 +39,7 @@ let currentForce = false;
 
 async function init() {
     setStatus("Loading words... (the first visit can take a minute)");
-    const [ext, meta, words, buf, pool, mbfu, antonyms, sensesData] = await Promise.all([
+    const [ext, meta, words, buf, pool, mbuf, antonyms, sensesData] = await Promise.all([
         pipeline("feature-extraction", MINILM_MODEL),
         fetch("data/meta.json").then(r => r.json()),
         fetch("data/words.json").then(r => r.json()),
@@ -119,7 +120,7 @@ function editDistance(a, b, max) {
                 d[i - 1][j - 1] + cost
             );
             if (i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) {
-                d[i][j] = Math.min(d[i][j], d[i-2][j-2] + cost);
+                d[i][j] = Math.min(d[i][j], d[i-2][j-2] + 1);
             }
             rowMin = Math.min(rowMin, d[i][j]);
         }
@@ -150,7 +151,7 @@ function showSuggestions(badWord, onPick, onAnyways) {
     const message = document.createElement("p");
     message.textContent = options.length 
         ? `We don't know "${badWord}". Did you mean:`
-        : `Wed don't know "${badWord}". Try another word.`;
+        : `We don't know "${badWord}". Try another word.`;
     suggestBox.appendChild(message);
     options.forEach(w => {
         const button = document.createElement("button");
@@ -222,14 +223,14 @@ function buildGraph(word, item) {
     const cand = POOL.map((wi, p) => {
         let accM = 0;
         const offM = p * MDIM;
-        for (let k = 0; k < MDIM; k++) accM += m[offM + k];
+        for (let k = 0; k < MDIM; k++) accM += MVECS[offM + k] * m[k];
         const simM = accM / MSCALE;
         let simG = 0;
         if (g) {
             let accG = 0;
             const offG = wi * DIM;
             for (let k = 0; k < DIM; k++) accG += VECS[offG + k] * g[k];
-            simG = accG / GSCALE;
+            simG = accG / QSCALE;
         }
         const sim = W * simG + (1 - W) * simM;
         const hub = W * HUB[p] + (1 - W) * HUBM[p];
@@ -261,7 +262,7 @@ function buildGraph(word, item) {
 
     const nodes = [{ id: word, center: true, group: -1, sim: 1}];
     chosen.forEach((c, k) => {
-        nodes.push({ id: WORDS[c.wi], center: false, group: sfaCateory(word, WORDS[c.wi]), sim: c.sim, cluster: clusters[k],
+        nodes.push({ id: WORDS[c.wi], center: false, group: sfaCategory(word, WORDS[c.wi]), sim: c.sim, cluster: clusters[k],
          });
     });
 
@@ -399,7 +400,7 @@ function update(alpha = 0.3) {
         .attr("stroke", d => `rgba(0, 0, 0, ${0.75 - 0.5 * closeness(d.sim)})`)
         .attr("stroke-width", d => 6 - 4.5 * closeness(d.sim));
 
-    const chips = nodeLayer.selectAll(".chip")
+    const chips = nodeLayer.selectAll("g.word")
         .data(nodes, d => d.id)
         .join(enter => {
             const g = enter.append("g")
@@ -522,8 +523,8 @@ async function showWord(text, force = false) {
 
 // ---------- menu ----------
 const menu = document.getElementById("panel");   // side panel: picture, meaning, sound, and actions
-const deleteBtn = document.getElementById("delete-btn");
-const recenterBtn = document.getElementById("recenter-btn");
+const deleteButton = document.getElementById("delete-button");
+const recenterButton = document.getElementById("recenter-button");
 const addForm = document.getElementById("add-form");
 const addInput = document.getElementById("add-input");
 
@@ -531,8 +532,8 @@ function onWordClick(event, d) {
   event.stopPropagation();
   selected = d;
   guideWord = d.id;
-  deleteBtn.disabled = d.center;
-  recenterBtn.disabled = d.center;
+  deleteButton.disabled = d.center;
+  recenterButton.disabled = d.center;
   addInput.value = "";
   showGuide(d);
   menu.hidden = false;
@@ -551,7 +552,7 @@ function hideMenu() {
 svg.on("click", hideMenu);
 
 // 1. delete
-deleteBtn.onclick = () => {
+deleteButton.onclick = () => {
   if (!selected || selected.center) return;
   const gone = selected;
   nodes = nodes.filter(n => n !== gone);
@@ -615,7 +616,7 @@ addForm.onsubmit = (e) => {
 
 // 3. make the clicked word the new center
 // (asks first, offers to save, and remembers the old map so it can be reopened)
-recenterBtn.onclick = () => {
+recenterButton.onclick = () => {
   if (!selected) return;
   pendingWord = selected.id;
   hideMenu();
@@ -629,7 +630,7 @@ recenterBtn.onclick = () => {
 // ---------- warning, saving, and going back ----------
 const confirmBox = document.getElementById("confirm-box");
 const confirmText = document.getElementById("confirm-text");
-const prevBtn = document.getElementById("prev-btn");
+const prevButton = document.getElementById("prev-button");
 const mapHistory = [];      // earlier maps, newest last
 let pendingWord = null;
 
@@ -658,7 +659,7 @@ function restore(saved) {
   update(0.05);             // tiny nudge, so words stay where they were
   history.replaceState(null, "", "?word=" + encodeURIComponent(currentWord));
   document.title = "Mappy - " + currentWord;
-  prevBtn.hidden = mapHistory.length === 0;
+  prevButton.hidden = mapHistory.length === 0;
 }
 
 // draw the current map onto a picture; returns it as a data URL (or null)
@@ -725,7 +726,7 @@ async function goToNewCenter(save) {
   confirmBox.hidden = true;
   if (save) await saveToLibrary();
   mapHistory.push(snapshot());
-  prevBtn.hidden = false;
+  prevButton.hidden = false;
   showWord(pendingWord);
 }
 
@@ -733,7 +734,7 @@ document.getElementById("confirm-save").onclick = () => goToNewCenter(true);
 document.getElementById("confirm-go").onclick = () => goToNewCenter(false);
 document.getElementById("confirm-cancel").onclick = () => { confirmBox.hidden = true; };
 
-prevBtn.onclick = () => {
+prevButton.onclick = () => {
   const saved = mapHistory.pop();
   if (saved) restore(saved);
 };
@@ -951,23 +952,23 @@ async function showGuide(d) {
 }
 
 // see less / see more
-const lessBtn = document.getElementById("less-btn");
-const moreBtn = document.getElementById("more-btn");
+const lessButton = document.getElementById("less-button");
+const moreButton = document.getElementById("more-button");
 
 function changeCount(delta) {
   if (!currentWord) return;
   numWords = Math.max(STEP, Math.min(MAX_WORDS, numWords + delta));
-  lessBtn.disabled = numWords <= STEP;
-  moreBtn.disabled = numWords >= MAX_WORDS;
+  lessButton.disabled = numWords <= STEP;
+  moreButton.disabled = numWords >= MAX_WORDS;
   showWord(currentWord, currentForce);
 }
 
-lessBtn.onclick = () => changeCount(-STEP);
-moreBtn.onclick = () => changeCount(STEP);
+lessButton.onclick = () => changeCount(-STEP);
+moreButton.onclick = () => changeCount(STEP);
 
 // ---------- save and share ----------
-document.getElementById("download-btn").onclick = () => saveMapImage(currentWord);
-document.getElementById("share-btn").onclick = shareMap;
+document.getElementById("download-button").onclick = () => saveMapImage(currentWord);
+document.getElementById("share-button").onclick = shareMap;
 
 const toast = document.getElementById("toast");
 function showToast(msg) {

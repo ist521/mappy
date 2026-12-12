@@ -3,7 +3,7 @@
 const PHOTO_MODEL = "Xenova/clip-vit-base-patch32";
 const CHOICES = 5;
 
-const photoBtn = document.getElementById("photo-btn");
+const photoButton = document.getElementById("photo-button");
 const photoInput = document.getElementById("photo-input");
 const photoBox = document.getElementById("photo-box");
 const preview = document.getElementById("photo-preview");
@@ -67,7 +67,7 @@ async function guessWords(file) {
     return scores.slice(0, CHOICES).map(x => x.w);
 }
 
-photoBtn.onclick = () => photoInput.click();
+photoButton.onclick = () => photoInput.click();
 
 photoInput.onchange = async () => {
     const file = photoInput.files[0];

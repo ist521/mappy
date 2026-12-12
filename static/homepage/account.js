@@ -50,9 +50,15 @@ watchUser(async user => {
         out.onclick = async () => { clearHelping(); await signOutUser(); location.href = "index.html"; };
         bar.append(out);
     } else {
+        if (!location.pathname.endsWith("library.html")) {
+            const maps = document.createElement("a");
+            maps.href = "library.html";
+            maps.textContent = "My maps";
+            bar.append(maps);
+        }
         const link = document.createElement("a");
         link.href = "signin.html";
-        link.textContent = "Sign in to save";
+        link.textContent = "Sign in";
         link.className = "button";
         bar.append(link);
     }

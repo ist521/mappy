@@ -1,12 +1,12 @@
 // LM
 
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-const micBtn = document.getElementById("mic-btn");
+const micButton = document.getElementById("mic-button");
 const speechBox = document.getElementById("speech-box");
 const speechStatus = document.getElementById("speech-status");
 const speechChoices = document.getElementById("speech-choices");
 const wordInput = document.getElementById("textentry");
-const micTitle = micBtn.querySelector(".choice-title");
+const micTitle = micButton.querySelector(".choice-title");
 
 let recognition = null;
 let listening = false;
@@ -24,12 +24,12 @@ function showStatus(text) {
 function showChoices(words) {
     speechChoices.innerHTML = "";
     words.forEach(w => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "speech-choice";
-        btn.textContent = w;
-        btn.onclick = () => goToMap(w);
-        speechChoices.appendChild(btn);
+        const Button = document.createElement("button");
+        Button.type = "button";
+        Button.className = "speech-choice";
+        Button.textContent = w;
+        Button.onclick = () => goToMap(w);
+        speechChoices.appendChild(Button);
     });
     const again = document.createElement("button");
     again.type = "button";
@@ -49,7 +49,7 @@ function startListening() {
 
     recognition.onstart = () => {
         listening = true;
-        micBtn.classList.add("listening");
+        micButton.classList.add("listening");
         micTitle.textContent = "stop";
         showStatus("Listening... say a word");
     };
@@ -75,19 +75,59 @@ function startListening() {
             "aborted": "",
         };
         const msg = event.error in messages ? messages[event.error] : "Something went wrong. Please try again!";
+        if (msg) { showStatus(msg); showChoices([]); }
     };
     recognition.onend = () => {
         listening = false;
-        micBtn.classList.remove("listening");
+        micButton.classList.remove("listening");
         micTitle.textContent = "say a word";
     };
     recognition.start();
-    if (msg) { showStatus(msg); showChoices([]); }
+}
+
+// which company's servers turn the voice into text
+const ua = navigator.userAgent;
+const speechCompany = /Edg\//.test(ua) ? "Microsoft"
+    : (/Safari/.test(ua) && !/Chrome|Chromium/.test(ua)) ? "Apple"
+    : "Google";
+
+const VOICE_OK_KEY = "mappy-voice-ok";
+function voiceAllowed() {
+    try { return localStorage.getItem(VOICE_OK_KEY) === "yes"; } catch { return false; }
+}
+
+// asks once before the microphone is used
+function askAboutVoice() {
+    showStatus(`To understand your voice, your browser sends the sound to ${speechCompany}. Is that OK?`);
+    speechChoices.innerHTML = "";
+
+    const yes = document.createElement("button");
+    yes.type = "button";
+    yes.className = "speech-choice";
+    yes.textContent = "OK, start listening";
+    yes.onclick = () => {
+        try { localStorage.setItem(VOICE_OK_KEY, "yes"); } catch {}
+        startListening();
+    };
+
+    const no = document.createElement("button");
+    no.type = "button";
+    no.className = "speech-again";
+    no.textContent = "type instead";
+    no.onclick = () => {
+        speechBox.hidden = true;
+        document.getElementById("text-button").click();
+    };
+
+    speechChoices.append(yes, no);
 }
 
 if (SpeechRecognition) {
-    micBtn.onclick = startListening;
+    micButton.onclick = () => voiceAllowed() ? startListening() : askAboutVoice();
 } else {
-    micBtn.hidden = true;
-    document.getElementById("mic-note").hidden = true;
+    // keep the card visible so all three choices stay equal; explain instead of hiding it
+    micButton.onclick = () => {
+        showStatus("Voice doesn't work in this browser. Please type or use a photo, or open Mappy in Chrome, Edge, or Safari.");
+        speechChoices.innerHTML = "";
+    };
 }

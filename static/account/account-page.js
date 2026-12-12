@@ -89,7 +89,7 @@ watchUser(async user => {
             return;
         }
         if (!confirm("Are you sure you want to delete your account and all you maps? This can't be undone.")) return;
-        const button = deletelForm.querySelector("button[type=submit]");
+        const button = deleteForm.querySelector("button[type=submit]");
         button.disabled = true;
         try {
             await deleteAccount(document.getElementById("delete-password").value);

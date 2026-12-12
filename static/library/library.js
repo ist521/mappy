@@ -17,11 +17,21 @@ if (forUid) {
 }
 
 watchUser(user => {
+
+  if (!user && forUid) {
+    signedOut.innerHTML = `<a href="signin.html">Sign in</a> to see their maps.`;
+    signedOut.hidden = false;
+    newMapLink.hidden = true;
+    libraryList.innerHTML = "";
+    emptyMessage.hidden = true;
+    return;
+  }
+
+  signedOut.innerHTML = `These maps are saved on this device only. <a href="signin.html">Sign in</a> to keep maps on all your devices.`;
   signedOut.hidden = !!user;
-  newMapLink.hidden = !user;
-  if (!user) { libraryList.innerHTML = ""; emptyMessage.hidden = true; return; }
-  // a helper's "New map" here makes the map for this person
-  if (forUid) newMapLink.onclick = () => setHelping(user.uid, { uid: forUid, name: forName });
+  newMapLink.hidden = false;
+
+  if (user && forUid) newMapLink.onclick = () => setHelping(user.uid, { uid: forUid, name: forName });
   showLibrary();
 });
 
