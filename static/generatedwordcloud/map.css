@@ -89,7 +89,7 @@
     white-space: nowrap;
 }
 
-#recenter-button, #delete-button {
+#newmap-button, #remove-button {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -204,7 +204,7 @@
 }
 
 #download-button {
-    background: var(--tint-yellow);
+    background: var(--tint-blue);
 }
 
 #share-button {

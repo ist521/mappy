@@ -10,7 +10,7 @@ const nameInput = document.getElementById("name");
 const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
 const message = document.getElementById("message");
-const submitBtn = document.getElementById("submit-btn");
+const submitButton = document.getElementById("submit-button");
 
 function showMessage(text, isError = true) {
   message.textContent = text;
@@ -36,10 +36,10 @@ if (creating) {
   document.title = "Create an account · Mappy";
   document.getElementById("signin-title").textContent = "Create an account";
   document.getElementById("name-row").hidden = false;
-  document.getElementById("google-btn").textContent = "Sign up with Google";
-  submitBtn.textContent = "Create account";
+  document.getElementById("google-button").lastChild.textContent = "Sign up with Google";
+  submitButton.textContent = "Create account";
   passwordInput.autocomplete = "new-password";
-  document.getElementById("forgot-btn").hidden = true;
+  document.getElementById("forgot-button").hidden = true;
   document.getElementById("switch-text").textContent = "Already have an account?";
   const link = document.getElementById("switch-link");
   link.textContent = "Sign in";
@@ -52,14 +52,14 @@ document.getElementById("show-password").onchange = (e) => {
 
 form.onsubmit = async (e) => {
   e.preventDefault();
-  submitBtn.disabled = true;
+  submitButton.disabled = true;
   message.hidden = true;
   try {
     let result;
     if (creating) {
       if (!chosenRole()) {
         showMessage("Choose who will use this account");
-        submitBtn.disabled = false;
+        submitButton.disabled = false;
         return;
       }
       result = await createAccount(nameInput.value.trim(), emailInput.value.trim(), passwordInput.value, chosenRole());
@@ -70,11 +70,11 @@ form.onsubmit = async (e) => {
   } catch (err) {
     console.error(err);
     showMessage(friendlyError(err));
-    submitBtn.disabled = false;
+    submitButton.disabled = false;
   }
 };
 
-document.getElementById("google-btn").onclick = async () => {
+document.getElementById("google-button").onclick = async () => {
   message.hidden = true;
   if (creating && !chosenRole()) {
     showMessage("Choose who will use this account");
@@ -98,7 +98,7 @@ document.getElementById("google-btn").onclick = async () => {
   }
 };
 
-document.getElementById("forgot-btn").onclick = async () => {
+document.getElementById("forgot-button").onclick = async () => {
   const email = emailInput.value.trim();
   if (!email) {
     showMessage("Type your email above first, then press \"Forgot password?\" again.");

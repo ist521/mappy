@@ -13,7 +13,6 @@ const LINK_SIM = 1.1;
 const CLUSTER_DIST = 0.55;
 const HUB_WEIGHT = 1.0;
 const ANTONYM_MARGIN = 0.1;
-const SPREAD = 0.7;
 const CENTER_FONT = 36;
 const WORD_FONT = 24;
 const MINILM_MODEL = "Xenova/all-MiniLM-L6-v2";
@@ -279,7 +278,6 @@ function buildGraph(word, item) {
 const mapBox = document.getElementById("wordcloud").getBoundingClientRect();
 const width = mapBox.width || window.innerWidth;
 const height = mapBox.height || window.innerHeight;
-const SCALE = Math.min(width, height) * SPREAD;
 
 const svg = d3.select("#wordcloud")
     .attr("width", width)
@@ -523,8 +521,8 @@ async function showWord(text, force = false) {
 
 // ---------- menu ----------
 const menu = document.getElementById("panel");   // side panel: picture, meaning, sound, and actions
-const deleteButton = document.getElementById("delete-button");
-const recenterButton = document.getElementById("recenter-button");
+const removeButton = document.getElementById("remove-button");
+const newMapButton = document.getElementById("newmap-button");
 const addForm = document.getElementById("add-form");
 const addInput = document.getElementById("add-input");
 
@@ -532,8 +530,8 @@ function onWordClick(event, d) {
   event.stopPropagation();
   selected = d;
   guideWord = d.id;
-  deleteButton.disabled = d.center;
-  recenterButton.disabled = d.center;
+  removeButton.disabled = d.center;
+  newMapButton.disabled = d.center;
   addInput.value = "";
   showGuide(d);
   menu.hidden = false;
@@ -552,7 +550,7 @@ function hideMenu() {
 svg.on("click", hideMenu);
 
 // 1. delete
-deleteButton.onclick = () => {
+removeButton.onclick = () => {
   if (!selected || selected.center) return;
   const gone = selected;
   nodes = nodes.filter(n => n !== gone);
@@ -616,7 +614,7 @@ addForm.onsubmit = (e) => {
 
 // 3. make the clicked word the new center
 // (asks first, offers to save, and remembers the old map so it can be reopened)
-recenterButton.onclick = () => {
+newMapButton.onclick = () => {
   if (!selected) return;
   pendingWord = selected.id;
   hideMenu();

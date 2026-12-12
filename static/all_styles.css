@@ -264,7 +264,7 @@ label {
 #account-bar a:not(.button) {
     color: var(--ink);
     font-weight: var(--weight-medium);
-    text-decoration: none;
+    text-decoration: underline;
 }
 
 #account-bar .button {
@@ -300,6 +300,6 @@ label {
   color: #ffffff;
 }
 
-.account-bar {
+.nav-links a:not(.button) {
   text-decoration: underline;
 }
