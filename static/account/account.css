@@ -13,7 +13,7 @@
     margin-top: 24px;
 }
 
-.account-gride {
+.account-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
     gap: 28px;
